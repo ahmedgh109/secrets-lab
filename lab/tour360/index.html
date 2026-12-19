@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>جولة 360° – مختبر التحوّلات الغامضة</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/game.css">
+<script src="../../assets/vendor/aframe-v1.4.2.min.js"></script>
+<style>
+html,body{height:100%;overflow:hidden}
+a-scene{position:fixed!important;inset:0}
+.hud{position:fixed;top:0;inset-inline:0;z-index:20;display:flex;align-items:center;gap:10px;padding:10px 14px;background:linear-gradient(rgba(17,40,60,.92),rgba(17,40,60,.75));color:#fff}
+.hud .t{font:800 18px Cairo,sans-serif;line-height:1.2}.hud .t small{display:block;font:400 13px Tajawal;color:var(--gold)}
+.hud .sp{flex:1}
+.stars{font:800 17px Cairo;background:rgba(255,255,255,.12);border-radius:30px;padding:5px 14px;white-space:nowrap}
+.hud a{color:#fff;text-decoration:none;font-size:14px;border:1px solid rgba(255,255,255,.4);border-radius:30px;padding:5px 12px;white-space:nowrap}
+.tip{position:fixed;bottom:14px;inset-inline:0;margin:auto;width:max-content;max-width:92vw;z-index:20;background:rgba(17,40,60,.88);color:#fff;border-radius:30px;padding:8px 18px;font-size:16px;text-align:center}
+.listbtn{position:fixed;bottom:64px;inset-inline-start:14px;z-index:21}
+.modal{position:fixed;inset:0;z-index:30;background:rgba(10,20,30,.55);display:grid;place-items:center;padding:14px}
+.sheet{background:var(--ivory);border-radius:26px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.sheet h2{margin:0 0 4px;font-size:24px;color:var(--petrol)}
+.sheet .pic{display:grid;grid-template-columns:1fr;gap:10px;margin:10px 0}
+.sheet .pic img{width:100%;max-height:230px;object-fit:cover;border-radius:18px;background:#fff}
+.sheet .q{font:800 19px Cairo;margin:14px 0 6px;color:var(--navy)}
+.sheet .opts{margin:8px 0}
+.fb{border-radius:16px;padding:12px 14px;margin-top:10px;font-size:17px}
+.fb.ok{background:#EEF8F2;border:2px solid var(--ok)}.fb.no{background:#FBEFEE;border:2px solid var(--bad)}
+.intro .sheet{text-align:center}
+.intro img{width:150px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
+.grid button{border:2px solid var(--line);background:#fff;border-radius:16px;padding:6px;font:700 15px Tajawal;cursor:pointer}
+.grid button img{width:100%;height:80px;object-fit:cover;border-radius:12px}
+.grid button.done{border-color:var(--ok);background:#EEF8F2}
+</style>
+</head>
+<body>
+<div class="hud">
+  <div class="t">جولة 360° في المختبر<small>مختبر التحوّلات الغامضة – مختبر الأسرار</small></div>
+  <div class="sp"></div>
+  <div class="stars" id="score">⭐ 0 / 8</div>
+  <a href="../?view=summary">↩ المختبر</a>
+</div>
+
+<a-scene renderer="colorManagement:true;antialias:true" vr-mode-ui="enabled:false" loading-screen="enabled:false" cursor="rayOrigin:mouse" raycaster="objects:.hot">
+  <a-assets timeout="15000">
+    <img id="pano" src="pano.jpg" crossorigin="anonymous">
+  </a-assets>
+  <a-sky src="#pano" rotation="0 -90 0"></a-sky>
+  <a-entity id="spots"></a-entity>
+  <a-entity camera look-controls="reverseMouseDrag:true;touchEnabled:true" position="0 1.6 0"></a-entity>
+</a-scene>
+
+<button class="btn small gold listbtn" id="listBtn">📋 قائمة المحطات</button>
+<div class="tip" id="tip">اسحب لتدور في المختبر 🔄 واضغط على أي صورة مرقّمة لتحلّ لغزها</div>
+
+<div class="modal intro" id="intro">
+  <div class="sheet">
+    <img src="../../assets/img/rashid-wave.webp" alt="راشد">
+    <h2>أهلًا بك في جولة المختبر!</h2>
+    <p>في المختبر <b>8 محطات</b> مرقّمة. في كل محطة: حدّد <b>نوع التغيّر</b> (فيزيائي أم كيميائي)، ثم اختر <b>الدليل</b> الذي يثبت إجابتك.</p>
+    <p class="muted">تحصل على نجمة إذا كان النوع والدليل صحيحين معًا. اسحب الشاشة لتدور حولك.</p>
+    <button class="btn gold" id="go">ابدأ الجولة ←</button>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
+
+<script src="../../assets/config.js"></script>
+<script src="../../assets/game.js"></script>
+<script>
+const S = [
+ {img:"../../assets/img/items/dough-bread.webp", t:"عجين يصبح خبزًا", d:"وُضع العجين في الفرن فخرج خبزًا بنيًّا له رائحة شهية.", type:"c",
+  ev:["تكوّنت مواد جديدة: قشرة بنية وطعم ورائحة جديدة لا ترجع عجينًا","تغيّر شكل العجين فقط وبقي عجينًا","العجين صار أسخن فقط"], ok:0,
+  ex:"الخبز لا يعود عجينًا؛ القشرة البنية والرائحة الجديدة دليل على تكوّن مواد جديدة، فهو تغيّر كيميائي."},
+ {img:"../../assets/img/items/ice.webp", t:"ثلج يذوب", d:"تُرك مكعب ثلج على الطاولة فصار ماءً.", type:"p",
+  ev:["تكوّن غاز جديد","الماء بقي ماءً؛ تغيّرت حالته من صلب إلى سائل فقط","تغيّر لونه فتكوّنت مادة جديدة"], ok:1,
+  ex:"الثلج والماء مادة واحدة؛ تغيّرت الحالة فقط، ويمكن أن يتجمد الماء من جديد. إذن التغيّر فيزيائي."},
+ {img:"../../assets/img/items/paper-burnt.webp", t:"ورقة محترقة", d:"احترقت ورقة فبقي رماد أسود وخرج دخان.", type:"c",
+  ev:["تقطّعت الورقة إلى قطع صغيرة","الورقة ما زالت ورقًا","تكوّن رماد ودخان، وهي مواد جديدة لا تعود ورقًا"], ok:2,
+  ex:"الرماد والدخان مواد جديدة لم تكن موجودة، ولا يمكن إرجاعها ورقًا. هذا تغيّر كيميائي."},
+ {img:"../../assets/img/items/wire-bent.webp", t:"سلك منحنٍ", d:"ثنى راشد سلكًا مستقيمًا فصار منحنيًا.", type:"p",
+  ev:["السلك بقي من الفلز نفسه؛ تغيّر شكله فقط","تكوّنت مادة جديدة لأن شكله تغيّر","ظهر لون جديد على السلك"], ok:0,
+  ex:"تغيّر الشكل لا يعني مادة جديدة؛ السلك ما زال من المادة نفسها. التغيّر فيزيائي."},
+ {img:"../../assets/img/items/vinegar-soda.webp", t:"خل مع صودا الخبز", d:"خُلط الخل مع صودا الخبز فظهرت فقاعات كثيرة.", type:"c",
+  ev:["الفقاعات كانت موجودة في الخل من قبل","تكوّن غاز جديد من تفاعل المادتين لم يكن موجودًا قبل الخلط","تغيّر حجم الخليط فقط"], ok:1,
+  ex:"الغاز لم يكن في الخل ولا في الصودا؛ تكوّن من تفاعلهما، فهو مادة جديدة وتغيّر كيميائي. (أما فقاعات المشروب الغازي فكانت ذائبة فيه من قبل.)"},
+ {img:"../../assets/img/items/salt-water.webp", t:"ملح يذوب في الماء", d:"أذاب راشد ملحًا في الماء فاختفى عن النظر.", type:"p",
+  ev:["اختفى الملح نهائيًا","تكوّن سائل جديد","الملح باقٍ في الماء؛ وعند تبخر الماء تظهر بلوراته من جديد"], ok:2,
+  ex:"الملح لم يختفِ؛ هو مذاب في الماء، ويظهر عند تبخر الماء. هذا مخلوط وتغيّر فيزيائي."},
+ {img:"../../assets/img/items/caramel.webp", t:"سكر يتكرمل", d:"سُخّن السكر الأبيض فصار سائلًا بنيًّا له رائحة جديدة (كراميل).", type:"c",
+  ev:["تكوّنت مادة بنية لها طعم ورائحة جديدة ولا تعود سكرًا أبيض","السكر ذاب في الماء","تغيّر شكل حبيبات السكر فقط"], ok:0,
+  ex:"الكراميل مادة جديدة لونها وطعمها ورائحتها مختلفة، ولا يعود سكرًا أبيض. تغيّر كيميائي."},
+ {img:"../../assets/img/items/dye.webp", t:"صبغة في الماء", d:"وُضعت قطرات صبغة زرقاء في الماء فانتشر اللون.", type:"p",
+  ev:["اللون الجديد يعني دائمًا مادة جديدة","الصبغة انتشرت بين جزيئات الماء؛ هو مخلوط من مادتين لم تتغيّرا","الماء صار صبغة"], ok:1,
+  ex:"اللون انتقل مع الصبغة نفسها، ولم تتكوّن مادة جديدة؛ إنه مخلوط وتغيّر فيزيائي. تذكّر: تغيّر اللون علامة محتملة وليس دليلًا كافيًا."}
+];
+const KEY = "tour360-v1"; let done = {};
+try { done = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} };
+const $ = id => document.getElementById(id);
+function score() { const n = Object.values(done).filter(Boolean).length; $("score").textContent = "⭐ " + n + " / " + S.length; return n; }
+
+// بناء المحطات حول المستخدم
+const spots = $("spots");
+S.forEach((s, i) => {
+  const ang = -i * 45; // درجات حول المحور الرأسي
+  const e = document.createElement("a-entity");
+  e.setAttribute("rotation", `0 ${ang} 0`);
+  const p = document.createElement("a-entity"); p.setAttribute("position", "0 1.55 -4");
+  const frame = document.createElement("a-plane"); frame.setAttribute("width", 1.36); frame.setAttribute("height", 1.12); frame.setAttribute("color", "#F7F3E9"); frame.setAttribute("position", "0 0 -0.01");
+  const img = document.createElement("a-image"); img.setAttribute("src", s.img); img.setAttribute("width", 1.24); img.setAttribute("height", 0.86); img.setAttribute("position", "0 0.06 0"); img.classList.add("hot"); img.dataset.i = i;
+  const badge = document.createElement("a-circle"); badge.setAttribute("radius", 0.17); badge.setAttribute("color", "#146B78"); badge.setAttribute("position", "0.6 0.5 0.02"); badge.classList.add("hot"); badge.dataset.i = i;
+  const num = document.createElement("a-text"); num.setAttribute("value", String(i + 1)); num.setAttribute("align", "center"); num.setAttribute("width", 3.2); num.setAttribute("color", "#fff"); num.setAttribute("position", "0.6 0.5 0.03");
+  const ring = document.createElement("a-ring"); ring.setAttribute("radius-inner", 0.74); ring.setAttribute("radius-outer", 0.8); ring.setAttribute("color", "#F5BE5C"); ring.setAttribute("position", "0 0 -0.02"); ring.setAttribute("scale", "1 .82 1");
+  ring.setAttribute("animation", "property: scale; to: 1.08 .9 1; dir: alternate; loop: true; dur: 900; easing: easeInOutSine");
+  ring.id = "ring" + i;
+  p.append(ring, frame, img, badge, num); e.append(p); spots.append(e);
+  [img, badge].forEach(el => el.addEventListener("click", () => openStation(i)));
+});
+function paintRings() { S.forEach((s, i) => { const r = $("ring" + i); if (r) r.setAttribute("color", done[i] ? "#2E8B57" : "#F5BE5C"); }); }
+
+function openStation(i) {
+  const s = S[i]; G.sfx.pick();
+  const sh = $("sheet"); sh.innerHTML = "";
+  let type = null, ev = null;
+  sh.innerHTML = `<div class="pill">المحطة ${i + 1} من ${S.length}</div><h2>${s.t}</h2><div class="pic"><img src="${s.img}" alt="${s.t}"></div><p>${s.d}</p>
+   <div class="q">1) ما نوع التغيّر؟</div><div class="opts" id="o1"></div>
+   <div class="q">2) ما الدليل الذي يثبت إجابتك؟</div><div class="opts" id="o2"></div>
+   <div class="row"><button class="btn" id="chk" disabled>تحقّق ✓</button><button class="btn ghost small" id="cls">إغلاق</button></div><div id="fb"></div>`;
+  const mk = (host, items, on) => items.forEach((t, k) => { const b = document.createElement("button"); b.className = "opt"; b.innerHTML = `<span class="k">${"أبج"[k]}</span><span>${t}</span>`; b.onclick = () => { host.querySelectorAll(".opt").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); on(k); G.sfx.pick(); upd(); }; host.append(b); });
+  mk($("o1"), ["تغيّر فيزيائي (لم تتكوّن مادة جديدة)", "تغيّر كيميائي (تكوّنت مادة جديدة)"], k => type = k ? "c" : "p");
+  mk($("o2"), s.ev, k => ev = k);
+  function upd() { $("chk").disabled = type === null || ev === null; }
+  $("cls").onclick = closeM;
+  $("chk").onclick = () => {
+    const tOK = type === s.type, eOK = ev === s.ok, fb = $("fb");
+    $("o1").querySelectorAll(".opt")[s.type === "c" ? 1 : 0].classList.add("right");
+    $("o2").querySelectorAll(".opt")[s.ok].classList.add("right");
+    if (!tOK) $("o1").querySelectorAll(".opt")[type === "c" ? 1 : 0].classList.add("wrong");
+    if (!eOK) $("o2").querySelectorAll(".opt")[ev].classList.add("wrong");
+    let msg;
+    if (tOK && eOK) { msg = "⭐ أحسنت! النوع والدليل صحيحان."; done[i] = true; G.sfx.ok(); }
+    else if (tOK) { msg = "النوع صحيح، لكن الدليل غير مناسب. ابحث عن الدليل الذي يثبت تكوّن مادة جديدة أو عدم تكوّنها."; G.sfx.no(); }
+    else if (eOK) { msg = "اخترت دليلًا صحيحًا، لكن نوع التغيّر خطأ. ماذا يقول الدليل عن تكوّن مادة جديدة؟"; G.sfx.no(); }
+    else { msg = "حاول مرة أخرى بعد قراءة التفسير."; G.sfx.no(); }
+    fb.innerHTML = `<div class="fb ${tOK && eOK ? "ok" : "no"}"><b>${msg}</b><br>${s.ex}</div>`;
+    $("chk").disabled = true; $("chk").textContent = "تم";
+    const again = document.createElement("button"); again.className = "btn ghost small"; again.textContent = "↻ أعد المحاولة"; again.onclick = () => openStation(i);
+    const nx = document.createElement("button"); nx.className = "btn gold small"; nx.textContent = nextIdx() === null ? "إنهاء الجولة" : "المحطة التالية"; nx.onclick = () => { const n = nextIdx(); n === null ? finish() : openStation(n); };
+    const r = document.createElement("div"); r.className = "row"; r.style.marginTop = "10px"; if (!(tOK && eOK)) r.append(again); r.append(nx); fb.append(r);
+    save(); score(); paintRings();
+  };
+  $("modal").hidden = false;
+}
+function nextIdx() { for (let k = 0; k < S.length; k++) if (!done[k]) return k; return null; }
+function closeM() { $("modal").hidden = true; }
+function finish() {
+  const n = score(); const sh = $("sheet");
+  sh.innerHTML = `<div style="text-align:center"><img src="../../assets/img/rashid-cheer.webp" style="width:140px" alt=""><h2>أنهيت جولة المختبر!</h2><p>حصلت على <b>${n} من ${S.length}</b> نجوم.</p>
+  <div class="fb ok" style="text-align:right"><b>تذكّر القاعدة:</b> نحكم على التغيّر بالدليل: إذا <b>تكوّنت مادة جديدة</b> فهو تغيّر كيميائي، وإذا <b>بقيت المادة نفسها</b> (تغيّر شكلها أو حالتها أو اختلطت) فهو تغيّر فيزيائي. اللون والفقاعات علامات محتملة تحتاج إلى دليل.</div>
+  <div class="row" style="justify-content:center;margin-top:12px"><a class="btn gold" href="../?view=challenge">تحدي المحقق النهائي ←</a><button class="btn ghost small" onclick="closeM()">متابعة الجولة</button></div></div>`;
+  if (n >= 6) { G.sfx.win(); G.confetti && G.confetti(); }
+  $("modal").hidden = false;
+}
+$("listBtn").onclick = () => {
+  const sh = $("sheet"); sh.innerHTML = `<h2>محطات الجولة</h2><p class="muted">اختر محطة لتفتحها مباشرة (مفيد إذا كان التدوير صعبًا على جهازك).</p><div class="grid" id="gl"></div><div class="row" style="margin-top:12px"><button class="btn ghost small" onclick="closeM()">إغلاق</button></div>`;
+  S.forEach((s, i) => { const b = document.createElement("button"); if (done[i]) b.className = "done"; b.innerHTML = `<img src="${s.img}" alt=""><div>${i + 1}. ${s.t} ${done[i] ? "⭐" : ""}</div>`; b.onclick = () => openStation(i); $("gl").append(b); });
+  $("modal").hidden = false;
+};
+$("go").onclick = () => { $("intro").hidden = true; G.sfx.pick(); setTimeout(() => $("tip").hidden = true, 7000); };
+score(); paintRings();
+</script>
+</body>
+</html>
