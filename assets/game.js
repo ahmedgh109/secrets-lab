@@ -119,7 +119,7 @@
     const cards = el("div", { class: "cards" });
     const fb = el("div", { class: "fb", hidden: "" });
     let tries = 0, solved = false;
-    host.append(el("div", { class: "qline" }, el("h3", {}, s.prompt), listenBtn(s.prompt + "، " + s.options.join("، "))), slot, cards, fb);
+    const ql = el("div", { class: "qline" }, el("h3", {}, s.prompt), listenBtn(s.prompt + "، " + s.options.join("، "))); host.append(ql, slot, cards, fb); setTimeout(() => G.reveal && G.reveal(ql), 0);
     s.options.forEach((o, j) => {
       const c = el("div", { class: "ecard" }, o);
       cards.append(c);
@@ -134,4 +134,44 @@
       });
     });
   };
+})();
+
+/* ===== زر «التالي» العائم: يظهر كلما توفّر زر انتقال [data-next] ===== */
+(function () {
+  if (window.__nextFab) return; window.__nextFab = true;
+  const css = document.createElement("style");
+  css.textContent = `.nextfab{position:fixed;right:14px;bottom:14px;z-index:45;border:0;border-radius:999px;padding:14px 22px;font:900 18px Cairo,sans-serif;color:#11283C;background:linear-gradient(#ffd27a,#f5be5c);box-shadow:0 10px 24px rgba(0,0,0,.35),0 0 0 4px rgba(255,255,255,.7);cursor:pointer;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 120px);animation:fabin .35s,fabpulse 1.8s 1s infinite}
+  .nextfab[hidden]{display:none!important}
+  .nextfab .arr{display:inline-block;animation:fabarr 1s infinite}
+  @keyframes fabin{from{transform:translateY(40px);opacity:0}}
+  @keyframes fabpulse{50%{box-shadow:0 10px 24px rgba(0,0,0,.35),0 0 0 10px rgba(245,190,92,.35)}}
+  @keyframes fabarr{50%{transform:translateX(-5px)}}
+  [data-next]:not([disabled]){outline:3px solid rgba(245,190,92,.0);animation:nxglow 1.6s infinite}
+  @keyframes nxglow{50%{box-shadow:0 0 0 6px rgba(245,190,92,.45)}}
+  body.ar .nextfab{bottom:auto;top:66px}
+  @media(max-width:700px){body.hasfab:not(.ar) .rashid{bottom:76px}body.hasfab .bench{margin-bottom:220px}}
+  @media(max-width:700px){.nextfab{font-size:16px;padding:12px 18px}}`;
+  document.head.append(css);
+  const fab = document.createElement("button");
+  fab.className = "nextfab"; fab.hidden = true; fab.type = "button";
+  let target = null, lastSeen = null;
+  const label = b => (b.getAttribute("aria-label") || b.textContent || "").replace(/[←→]/g, "").trim();
+  fab.onclick = () => { if (target && target.isConnected && !target.disabled) { fab.hidden = true; target.click(); } };
+  function scan() {
+    const list = [...document.querySelectorAll("[data-next]")].filter(b => b.isConnected && !b.disabled && b !== fab);
+    const b = list[list.length - 1] || null;
+    if (!b) { target = null; fab.hidden = true; document.body.classList.remove("hasfab"); return; }
+    document.body.classList.add("hasfab");
+    if (b !== target) {
+      target = b; fab.innerHTML = ""; const t = document.createElement("span"); t.textContent = label(b); const a = document.createElement("span"); a.className = "arr"; a.textContent = "←"; fab.append(t, a);
+      fab.hidden = false; fab.style.animation = "none"; void fab.offsetWidth; fab.style.animation = "";
+      let top = null; for (let n = b; n && n !== document.body; n = n.parentElement) if (n.__t) top = n;
+      const builtWithScreen = !b.__t || (top && top !== b && b.__t - top.__t < 500);
+      if (b !== lastSeen && !builtWithScreen && !document.body.classList.contains("ar")) { lastSeen = b; setTimeout(() => { if (b.isConnected) b.scrollIntoView({ behavior: "smooth", block: "center" }); }, 350); }
+    } else fab.hidden = false;
+  }
+  let raf = 0; const mo = new MutationObserver(ms => { const now = performance.now(); ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1 && !n.__t) { n.__t = now; n.querySelectorAll && n.querySelectorAll("[data-next]").forEach(x => x.__t = x.__t || now); } })); cancelAnimationFrame(raf); raf = requestAnimationFrame(scan); });
+  const start = () => { document.body.append(fab); mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "data-next"] }); scan(); };
+  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", start) : start();
+  window.G = window.G || {}; G.reveal = node => { if (!document.body.classList.contains("ar")) setTimeout(() => node.isConnected && node.scrollIntoView({ behavior: "smooth", block: "start" }), 250); };
 })();

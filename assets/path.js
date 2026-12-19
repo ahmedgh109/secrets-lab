@@ -52,7 +52,7 @@ function runAssessment(root, cfg) {
       el("p", { style: "font-family:Cairo;font-weight:700;font-size:21px;margin:.3em 0" }, q.stem), opts, el("div", { class: "fb", hidden: "" })));
   });
   const msg = el("p", { class: "notice", hidden: "" });
-  const submit = el("button", { class: "btn gold" }, "تسليم التقييم ✓");
+  const submit = el("button", { class: "btn gold", "data-next": "" }, "تسليم التقييم ✓");
   root.append(list, el("div", { class: "card", style: "margin-top:14px" }, el("div", { class: "row" }, submit), msg));
   const result = el("div"); root.append(result);
 
@@ -99,7 +99,7 @@ function runAssessment(root, cfg) {
       box.append(el("p", { class: "muted" }, "ملاحظة: سؤال المراجعة لا يغيّر درجة محاولتك الأولى."));
     }
     box.append(el("div", { class: "row", style: "margin-top:14px" },
-      el("a", { class: "btn", href: "../lab/" }, "إلى المختبر المشترك ←"),
+      el("a", { class: "btn", "data-next": "", href: "../lab/" }, "إلى المختبر المشترك ←"),
       SITE.bookUrl ? el("a", { class: "btn ghost", href: SITE.bookUrl }, "ارجع للكتاب: صفحة 30") : el("span", { class: "muted" }, "ثم عد إلى كتابك: صفحة 30")));
     result.innerHTML = ""; result.append(box); box.scrollIntoView({ behavior: "smooth" });
   };
