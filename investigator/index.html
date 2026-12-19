@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مسار المحقق – ما وراء الملاحظة</title>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/game.css">
+<style>
+:root{--accent:var(--investigator)}
+.topbar{background:linear-gradient(90deg,#11283C,#163d31)}
+/* ملفات القضايا */
+.cases{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+.case{position:relative;background:#e9cf9a;border-radius:6px 18px 18px 18px;padding:14px;box-shadow:0 8px 18px rgba(0,0,0,.18);cursor:pointer;border:0;text-align:right;font:inherit;color:inherit}
+.case::before{content:"";position:absolute;top:-14px;right:0;width:46%;height:16px;background:#e9cf9a;border-radius:10px 10px 0 0}
+.case img{width:100%;height:120px;object-fit:cover;border-radius:10px;border:4px solid #fff;transform:rotate(-1.5deg)}
+.case b{display:block;font:900 18px Cairo;margin-top:8px}
+.case small{font:700 13px Tajawal;color:#6b5636}
+.case .stamp2{position:absolute;top:14px;left:14px;border:3px solid var(--investigator);color:var(--investigator);background:#fff8;border-radius:10px;padding:2px 10px;font:900 14px Cairo;transform:rotate(-12deg)}
+.case.locked{opacity:.55;cursor:not-allowed}
+@media(max-width:700px){.cases{grid-template-columns:1fr}}
+/* لوح الادعاء */
+.claim{display:flex;gap:12px;align-items:center;background:#fff;border-radius:18px;padding:12px 14px;border-inline-start:8px solid #C2493D;margin:10px 0}
+.claim .who{font:900 15px Cairo;color:#C2493D;white-space:nowrap}
+.claim q{font:800 18px Cairo;quotes:"«" "»"}
+.board{background:#c79a63 url() ;border-radius:20px;padding:14px;border:6px solid #8a5a34;box-shadow:inset 0 0 30px rgba(0,0,0,.25)}
+.board h4{margin:0 0 8px;font:900 18px Cairo;color:#fff;text-shadow:0 2px 2px rgba(0,0,0,.3)}
+.board .cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.board .col{background:#fffdf4;border-radius:12px;min-height:110px;padding:8px;border:3px dashed #d8c9ad;text-align:center}
+.board .col h5{margin:0 0 6px;font:900 16px Cairo}
+.board .col .ecard{display:inline-block;margin:3px;font-size:15px;padding:6px 10px}
+.pin{position:relative}.pin::after{content:"📌";position:absolute;top:-12px;left:6px;font-size:18px}
+/* مختبر المحاكاة */
+.lab{display:flex;gap:22px;justify-content:center;align-items:flex-end;flex-wrap:wrap;margin:10px 0;padding:16px;border-radius:20px;background:linear-gradient(#efe6d5,#e5d7bf);border:2px solid #dccdb2}
+.beakerwrap{text-align:center}
+.beaker{position:relative;width:150px;height:170px;border:5px solid #a9c2cf;border-top:0;border-radius:0 0 26px 26px;background:rgba(255,255,255,.4);overflow:hidden;margin:0 auto}
+.beaker .water{position:absolute;left:0;right:0;bottom:0;height:80%;background:linear-gradient(#d6eef8,#a9d6ea)}
+.beaker .sponge{position:absolute;left:20px;bottom:10px;width:104px;height:78px;object-fit:contain;transition:transform .2s;transform-origin:50% 100%}
+.beaker .sponge.squeeze{transform:scaleY(.62) scaleX(1.08)}
+.bub{position:absolute;bottom:60px;width:12px;height:12px;border-radius:50%;border:2px solid #fff;background:rgba(255,255,255,.35);animation:rise 1.6s ease-in forwards;pointer-events:none}
+@keyframes rise{to{transform:translateY(-120px);opacity:0}}
+.hand{display:inline-block;margin-top:8px;padding:10px 18px;border-radius:24px;background:var(--investigator);color:#fff;font:800 16px Cairo;user-select:none;touch-action:none;cursor:pointer}
+.lbl{font:800 14px Cairo;margin-top:6px}
+.mat{position:relative;width:min(100%,360px);height:200px;border-radius:20px;background:#f1e6cf;border:3px dashed #c9b48e;display:grid;place-items:center}
+.ball{width:80px;height:80px;border-radius:50%;box-shadow:inset -8px -10px 0 rgba(0,0,0,.12)}
+.ball.y{background:#f3c623}.ball.b{background:#2f6fd6}
+.mixball{width:120px;height:120px;border-radius:50%;box-shadow:inset -10px -12px 0 rgba(0,0,0,.12);transition:background 1s}
+.lens{width:86px;height:86px;border-radius:50%;border:8px solid #333;background:rgba(255,255,255,.25);box-shadow:0 4px 10px rgba(0,0,0,.3);position:relative;display:grid;place-items:center;font-size:30px}
+.lens::after{content:"";position:absolute;width:14px;height:56px;background:#333;border-radius:7px;bottom:-56px;left:60px;transform:rotate(-40deg)}
+.zoom{width:200px;height:200px;border-radius:50%;border:8px solid #333;margin:10px auto;background:repeating-linear-gradient(32deg,#f3c623 0 4px,#2f6fd6 4px 7px,#f3c623 7px 9px,#2f6fd6 9px 14px),repeating-linear-gradient(-58deg,transparent 0 10px,rgba(47,111,214,.5) 10px 13px);filter:blur(.7px);animation:spin 40s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tests{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.testcup{background:#fff;border-radius:18px;padding:12px;text-align:center;border:3px solid #e8dfcd}
+.testcup h4{margin:0 0 8px;font:900 18px Cairo}
+.cup{position:relative;width:110px;height:120px;margin:0 auto 8px;border:5px solid #a9c2cf;border-top:0;border-radius:0 0 22px 22px;overflow:hidden}
+.cup .w{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#d6eef8,#a9d6ea);transition:height .3s}
+.cup.warm .w{background:linear-gradient(#ffd9c7,#f4a582)}
+.cup .sugar{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);background:#fff;border:1px solid #ddd;border-radius:40% 40% 6px 6px;transition:all linear}
+.opt2{display:flex;gap:6px;justify-content:center;margin:6px 0;flex-wrap:wrap}
+.opt2 button{border:2px solid #e3d8c4;background:#fff;border-radius:14px;padding:5px 10px;font:800 14px Cairo;cursor:pointer}
+.opt2 button.on{background:var(--investigator);color:#fff;border-color:var(--investigator)}
+.opt2 span{font:700 13px Tajawal;align-self:center;color:#6b7a86}
+.fixed{font:900 15px Cairo;color:#C2493D}
+.verdict{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.verdict button{border:0;border-radius:16px;padding:12px 18px;font:900 17px Cairo;color:#fff;cursor:pointer}
+.badge{width:150px;height:150px;margin:0 auto;border-radius:50%;background:radial-gradient(#4fb489,#22714F);display:grid;place-items:center;color:#fff;font:900 22px Cairo;text-align:center;border:8px solid var(--gold);box-shadow:0 0 30px rgba(245,190,92,.7);animation:stampin .6s}
+@media(max-width:600px){.tests{grid-template-columns:1fr}.board .cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body class="game">
+<header class="topbar">
+  <div class="brand">🔍 مسار المحقق<small>ما وراء الملاحظة</small></div>
+  <div class="locks" id="stamps"></div>
+  <span id="mute"></span>
+</header>
+<main class="bench" id="app"></main>
+
+<script src="../assets/config.js"></script>
+<script src="../assets/path.js"></script>
+<script src="../assets/game.js"></script>
+<script>
+const app = document.getElementById("app");
+const IMG = n => "../assets/img/items/" + n + ".webp";
+G.muteButton(document.getElementById("mute"));
+const R = G.rashid(document.body);
+const st = store.get("investigator-progress", { done: [], first: {}, predict: null });
+const save = () => store.set("investigator-progress", st);
+const CASES = {
+  1: { title: "لغز هواء الإسفنجة", sub: "من أين جاءت الفقاعات؟", img: "sponge-squeeze", run: case1 },
+  2: { title: "لغز الألوان", sub: "هل اللون الجديد مادة جديدة؟", img: "clay-mix", run: case2 },
+  3: { title: "المقارنة العادلة", sub: "صمّم تجربة لا تخدعك", img: "sugar-fair", run: case3 }
+};
+function paintStamps() { const s = document.getElementById("stamps"); s.innerHTML = ""; [1, 2, 3].forEach(k => s.append(el("span", { class: "lock" + (st.done.includes(k) ? " open" : "") }, st.done.includes(k) ? "🔍" : String(k)))); }
+paintStamps();
+const toTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
+const nextCase = () => [1, 2, 3].find(k => !st.done.includes(k)) || null;
+
+/* ===== مكتب المحقق ===== */
+function office() {
+  app.innerHTML = ""; toTop();
+  app.append(el("section", { class: "panel" },
+    el("div", { class: "hero" },
+      el("div", {}, el("span", { class: "pill" }, "استقصاء وحل مشكلات"),
+        el("h1", { style: "margin:.25em 0;font-size:32px" }, "مكتب المحقق"),
+        el("p", {}, "على مكتبك ثلاثة ملفات. في كل ملف ادعاء قاله شخص ما. مهمتك: أن تجرّب بنفسك، وتفرّق بين ما تراه وما تستنتجه، ثم تحكم: هل الادعاء مدعوم بالدليل أم لا؟"),
+        el("p", { class: "muted" }, "الملاحظة: ما أراه بعيني. الاستنتاج: تفسير أحتاج إلى دليل يدعمه.")),
+      el("img", { src: "../assets/img/rashid-magnify.webp", alt: "راشد يحمل عدسة" })),
+    el("div", { class: "cases" }, [1, 2, 3].map(k => {
+      const C = CASES[k], done = st.done.includes(k), locked = k > 1 && !st.done.includes(k - 1) && !done;
+      return el("button", { class: "case" + (locked ? " locked" : ""), onclick: () => { if (locked) { G.sfx.no(); R.say("افتح الملفات بالترتيب.", "think"); return; } openCase(k); } },
+        el("img", { src: IMG(C.img), alt: "" }), el("small", {}, `الملف ${k}`), el("b", {}, C.title), el("small", {}, C.sub),
+        done ? el("span", { class: "stamp2" }, "حُلّت ✓") : locked ? el("span", { class: "stamp2", style: "border-color:#888;color:#888" }, "🔒") : "");
+    })),
+    st.done.length === 3 ? el("div", { class: "row", style: "margin-top:14px" }, el("button", { class: "btn bigbtn gold", onclick: finale }, "استلم شارة المحقق ←")) : "",
+    pathGuide({
+      rows: [["الملاحظة والاستنتاج", "أن أميّز الملاحظة المباشرة من الاستنتاج في موقف استقصائي."], ["مصدر الفقاعات", "أن أستدل على مصدر الفقاعات وفق الأدلة."], ["مصدر تغير اللون", "أن أستدل على مصدر تغير اللون في مخلوط صلصال وفق الأدلة."], ["المقارنة العادلة", "أن أختار تصميم مقارنة عادلة لدراسة أثر حرارة الماء في سرعة الذوبان، مع تثبيت العوامل الأخرى."]],
+      strategy: "التعلم بالاستقصاء وحل المشكلات: ادعاء ← تجربة ← فرز الأدلة ← حكم مدعوم بالدليل.",
+      tech: "محاكاة تفاعلية: ضغط مطوّل، وسحب أدوات، وعدسة فحص، ومختبر تصميم تجربة بمتغيرات قابلة للتغيير.",
+      student: "يجرّب، ويفرز الملاحظات والاستنتاجات، ويصمم مقارنة عادلة، ويحكم على الادعاء ويعلل حكمه.",
+      teacher: "يسأل: «ما الذي شاهدته؟ ما الذي استنتجته؟ ما الدليل؟»، ويوجّه لضبط المقارنة دون إعطاء التصميم."
+    })));
+  R.say(st.done.length ? "أكمل التحقيق في الملف التالي." : "أهلًا أيها المحقق! افتح الملف الأول.", "magnify");
+}
+
+/* ===== إطار القضية ===== */
+function openCase(k) {
+  const C = CASES[k]; app.innerHTML = ""; toTop();
+  const body = el("div"), next = el("div", { class: "row", style: "margin-top:14px" });
+  app.append(el("section", { class: "panel" },
+    el("div", { class: "row", style: "justify-content:space-between" }, el("span", { class: "pill" }, `📁 الملف ${k} من 3`), el("button", { class: "btn small ghost", onclick: office }, "مكتب المحقق")),
+    el("h2", {}, C.title), body, next));
+  let first = true;
+  C.run(body, f => { first = first && f; }, () => next.append(el("button", { class: "btn bigbtn", onclick: () => solved(k, first) }, "أغلق الملف: حُلّ اللغز 🔍")));
+}
+function solved(k, first) {
+  if (!st.done.includes(k)) st.done.push(k); st.first[k] = first; save(); paintStamps(); G.sfx.unlock();
+  app.innerHTML = ""; toTop();
+  app.append(el("section", { class: "panel", style: "text-align:center" },
+    el("span", { class: "stamp" }, "✓ حُلّ اللغز"), el("h2", { style: "margin:.6em 0 .2em" }, CASES[k].title),
+    el("p", {}, ["", "الفقاعات خرجت من هواء كان محبوسًا؛ لا دليل على غاز جديد.", "اللون الأخضر امتزاج لألوان موجودة؛ اللون وحده لا يكفي دليلًا.", "في المقارنة العادلة نغيّر عاملًا واحدًا فقط، ونثبّت الباقي."][k]),
+    el("div", { class: "row", style: "justify-content:center" }, nextCase() ? el("button", { class: "btn bigbtn", onclick: () => openCase(nextCase()) }, `الملف ${nextCase()} ←`) : el("button", { class: "btn bigbtn gold", onclick: finale }, "استلم شارة المحقق ←"),
+      el("button", { class: "btn small ghost", onclick: office }, "مكتب المحقق"))));
+  R.say("محقق ماهر! 👏", "thumbs");
+}
+function claimBox(who, text) { return el("div", { class: "claim" }, el("span", { class: "who" }, who + " يقول:"), el("q", {}, text)); }
+function sortBoard(host, items, cols, done) {
+  const C = {}, board = el("div", { class: "board" }, el("h4", {}, "📋 لوح الأدلة: اسحب كل بطاقة إلى مكانها"));
+  const pool = el("div", { class: "cards", style: "margin-bottom:10px" }), wrap = el("div", { class: "cols" });
+  cols.forEach(([k, t, c]) => { C[k] = el("div", { class: "col pin", "data-k": k }, el("h5", { style: "color:" + c }, t)); wrap.append(C[k]); });
+  const fb = el("div", { class: "fb", hidden: "" }); let left = items.length, mist = 0;
+  items.slice().sort(() => Math.random() - .5).forEach(([t, k, why]) => {
+    const c = el("div", { class: "ecard" }, t); pool.append(c);
+    G.draggable(c, { targets: () => Object.values(C), accept: tg => tg.dataset.k === k,
+      onDrop: tg => { c.classList.add("used", "placed"); tg.append(c); G.sfx.ok(); fb.hidden = false; fb.className = "fb ok"; fb.textContent = "صحيح! " + (why || "");
+        if (--left === 0) done(mist === 0); },
+      onReject: () => { mist++; fb.hidden = false; fb.className = "fb no"; fb.textContent = "فكّر: هل رأيت هذا بعينك مباشرة؟ أم هو تفسير يحتاج دليلًا؟"; } });
+  });
+  board.append(pool, wrap); host.append(board, fb);
+}
+function verdict(host, prompt, correctSupported, okTxt, noTxt, done) {
+  const fb = el("div", { class: "fb", hidden: "" }); let tries = 0, solvedV = false;
+  const mk = (t, val, col) => el("button", { style: "background:" + col, onclick: () => { if (solvedV) return; tries++;
+    if (val === correctSupported) { solvedV = true; G.sfx.ok(); fb.className = "fb ok"; fb.textContent = okTxt; fb.hidden = false; done(tries === 1); }
+    else { G.sfx.no(); fb.className = "fb no"; fb.textContent = noTxt; fb.hidden = false; } } }, t);
+  host.append(el("h3", {}, prompt), el("div", { class: "verdict" }, mk("✅ الادعاء مدعوم بالدليل", true, "#2E8B57"), mk("❌ الادعاء غير مدعوم", false, "#C2493D")), fb);
+}
+
+/* ===== الملف 1: الإسفنجة ===== */
+function case1(box, rec, finish) {
+  box.append(claimBox("سامي", "ظهرت فقاعات، إذن تكوّن غاز جديد!"));
+  R.say("لنختبر الادعاء. اضغط مطوّلًا على الإسفنجة الأولى.", "magnify");
+  const b1 = el("div", { class: "beaker" }, el("div", { class: "water" }), el("img", { class: "sponge", src: IMG("sponge-cut"), alt: "إسفنجة" }));
+  const b2 = el("div", { class: "beaker" }, el("div", { class: "water" }), el("img", { class: "sponge", src: IMG("sponge-cut"), alt: "إسفنجة" }));
+  const hand = el("div", { class: "hand" }, "✊ اضغط مطوّلًا للعصر");
+  let squeezed = 0, timer = null, stage = 0;
+  const bubbles = (bk, n) => { for (let i = 0; i < n; i++) setTimeout(() => { const d = el("div", { class: "bub" }); d.style.left = (30 + Math.random() * 80) + "px"; bk.append(d); setTimeout(() => d.remove(), 1700); }, i * 120); };
+  G.holdable(hand, () => { b1.querySelector(".sponge").classList.add("squeeze"); G.sfx.pop(); const left = Math.max(0, 14 - squeezed * 7); bubbles(b1, left); squeezed++; },
+    () => { b1.querySelector(".sponge").classList.remove("squeeze");
+      if (squeezed === 1) R.say("فقاعات! اضغط مرة ثانية… وراقب الإسفنجة الثانية التي لم نلمسها.", "think");
+      if (squeezed >= 2 && stage === 0) { stage = 1; R.say("لاحظ: قلّت الفقاعات، ثم توقفت. والإسفنجة غير المضغوطة لم تُخرج شيئًا.", "magnify"); setTimeout(step2, 900); } });
+  box.append(el("div", { class: "lab" },
+    el("div", { class: "beakerwrap" }, b1, hand, el("div", { class: "lbl" }, "إسفنجة نضغطها")),
+    el("div", { class: "beakerwrap" }, b2, el("div", { class: "lbl", style: "margin-top:52px" }, "إسفنجة للمقارنة لا نلمسها"))));
+  const s2 = el("div"); box.append(s2);
+  function step2() {
+    s2.append(el("h3", {}, "1. افرز: ملاحظة أم استنتاج؟"));
+    sortBoard(s2, [["ظهرت فقاعات حول الإسفنجة", "o", "هذا ما رأيته بعينك."], ["خرجت الفقاعات عند الضغط فقط", "o", "رأيت ذلك عندما قارنت."], ["كان في مسام الإسفنجة هواء محبوس", "i", "هذا تفسير تدعمه المقارنة."], ["تكوّن غاز جديد", "i", "هذا تفسير… لكن هل يدعمه دليل؟"]],
+      [["o", "👀 ملاحظة (رأيتها)", "#238DB8"], ["i", "💭 استنتاج (تفسير)", "#8E5BB8"]], f => { rec(f); R.say("الآن احكم على ادعاء سامي.", "think"); step3(); });
+  }
+  function step3() {
+    verdict(s2, "2. احكم: «تكوّن غاز جديد» — هل هذا مدعوم؟", false,
+      "أحسنت! الفقاعات توقفت حين توقف الضغط، والإسفنجة الأخرى لم تُخرج شيئًا: الهواء كان محبوسًا في المسام، ولا دليل على مادة جديدة.",
+      "تذكّر: لماذا توقفت الفقاعات؟ ولماذا لم تُخرج الإسفنجة الأخرى فقاعات؟", f => { rec(f); finish(); });
+  }
+}
+
+/* ===== الملف 2: الألوان ===== */
+function case2(box, rec, finish) {
+  box.append(claimBox("ليلى", "ظهر لون أخضر جديد، إذن تكوّنت مادة جديدة!"));
+  R.say("اسحب الكرتين إلى لوح العجن.", "present");
+  const y = el("div", { class: "ball y", "aria-label": "صلصال أصفر" }), b = el("div", { class: "ball b", "aria-label": "صلصال أزرق" });
+  const mat = el("div", { class: "mat", "aria-label": "لوح العجن" }, el("span", { class: "muted" }, "لوح العجن"));
+  let inMat = 0, kneads = 0; const s2 = el("div");
+  [y, b].forEach(ball => G.draggable(ball, { targets: () => [mat], onDrop: () => { ball.classList.add("used"); ball.style.visibility = "hidden"; inMat++; mat.firstChild.textContent = inMat === 1 ? "كرة واحدة… أضف الأخرى" : "";
+    if (inMat === 2) { mat.innerHTML = ""; const m = el("div", { class: "mixball", style: "background:conic-gradient(#f3c623 0 50%,#2f6fd6 0 100%)" }); mat.append(m, el("div", { class: "hand", style: "position:absolute;bottom:8px" }, "اضغط على اللوح للعجن"));
+      R.say("اضغط على اللوح 4 مرات لتعجن.", "present");
+      mat.onclick = () => { if (kneads >= 4) return; kneads++; G.sfx.pop(); m.animate([{ transform: "scale(1)" }, { transform: "scale(1.12,.85)" }, { transform: "scale(1)" }], { duration: 300 });
+        const g = ["conic-gradient(#f3c623 0 50%,#2f6fd6 0 100%)", "repeating-conic-gradient(#f3c623 0 30deg,#2f6fd6 30deg 60deg)", "repeating-conic-gradient(#c9cf3a 0 15deg,#3d86b5 15deg 30deg)", "radial-gradient(#5aa84a,#3f9a4f)", "radial-gradient(#4fa44c,#2f8a45)"][kneads];
+        m.style.background = g; if (kneads === 4) { mat.querySelector(".hand").remove(); R.say("أصبح أخضر! لكن… افحصه بالعدسة قبل أن تحكم.", "magnify"); lensStep(); } }; } } }));
+  box.append(el("div", { class: "lab" }, el("div", { class: "beakerwrap" }, y, el("div", { class: "lbl" }, "أصفر")), el("div", { class: "beakerwrap" }, b, el("div", { class: "lbl" }, "أزرق")), mat), s2);
+  function lensStep() {
+    const lens = el("div", { class: "lens", "aria-label": "عدسة الفحص" }, "");
+    s2.append(el("h3", {}, "1. اسحب العدسة فوق الكرة الخضراء"), el("div", { class: "tools" }, lens));
+    G.draggable(lens, { targets: () => [mat], onDrop: () => { lens.classList.add("used"); G.sfx.ok();
+      s2.append(el("div", { class: "zoom", "aria-label": "صورة مكبرة: خيوط صفراء وزرقاء ممتزجة" }), el("p", { class: "notice", style: "text-align:center" }, "بطاقة الفحص: خيوط صفراء وزرقاء صغيرة جدًا ممتزجة معًا. لم يُكتشف أي مادة جديدة."));
+      R.say("ماذا ترى في العدسة؟", "think"); sortStep(); } });
+  }
+  function sortStep() {
+    s2.append(el("h3", {}, "2. افرز الأدلة"));
+    sortBoard(s2, [["رأيت لونًا أخضر", "o", "ملاحظة مباشرة."], ["العدسة أظهرت خيوطًا صفراء وزرقاء", "o", "ملاحظة بالفحص."], ["الأخضر ناتج عن امتزاج الصلصالين", "i", "تفسير تدعمه العدسة."], ["تكوّنت مادة جديدة", "i", "تفسير… هل يدعمه الفحص؟"]],
+      [["o", "👀 ملاحظة", "#238DB8"], ["i", "💭 استنتاج", "#8E5BB8"]], f => { rec(f); verdictStep(); });
+  }
+  function verdictStep() {
+    verdict(s2, "3. احكم: «تكوّنت مادة جديدة» — هل هذا مدعوم؟", false,
+      "صحيح! تغيّر اللون وحده لا يكفي دليلًا. العدسة كشفت أن الصلصالين امتزجا فقط، ولم تتكوّن مادة جديدة.",
+      "ارجع إلى بطاقة الفحص: ماذا أظهرت العدسة؟", f => { rec(f); finish(); });
+  }
+}
+
+/* ===== الملف 3: المقارنة العادلة ===== */
+function case3(box, rec, finish) {
+  box.append(claimBox("مريم", "أريد أن أعرف: هل يذوب السكر أسرع في الماء الدافئ؟"));
+  const s0 = el("div"); box.append(s0);
+  R.say("قبل التجربة: ماذا تتوقع؟", "think");
+  s0.append(el("h3", {}, "توقّع أولًا (بلا درجة)"));
+  const pc = el("div", { class: "cards" });
+  [["يذوب أسرع في الماء الدافئ", 0], ["يذوب أسرع في الماء البارد", 1], ["لا فرق", 2]].forEach(([t, j]) => pc.append(el("button", { class: "ecard", style: "cursor:pointer", onclick: () => { st.predict = j; save(); G.sfx.pick(); s0.innerHTML = ""; s0.append(el("p", { class: "muted" }, "توقعك: " + t)); design(); } }, t)));
+  s0.append(pc);
+  function design() {
+    R.say("صمّم التجربة: اختر الإعدادات لكل كأس، ثم شغّل.", "present");
+    const cfg = { A: { water: 100, sugar: 1, stir: 1 }, B: { water: 200, sugar: 3, stir: 0 } };
+    const cupEl = {}, s1 = el("div");
+    const panel = k => { const t = k === "A" ? "الكأس الدافئة" : "الكأس الباردة";
+      const cup = el("div", { class: "cup " + (k === "A" ? "warm" : "") }, el("div", { class: "w" }), el("div", { class: "sugar" })); cupEl[k] = cup;
+      const row = (label, key, opts) => { const r = el("div", { class: "opt2" }, el("span", {}, label));
+        opts.forEach(([v, tx]) => { const bt = el("button", { class: cfg[k][key] === v ? "on" : "", onclick: () => { cfg[k][key] = v; r.querySelectorAll("button").forEach(x => x.classList.remove("on")); bt.classList.add("on"); G.sfx.pick(); draw(k); } }, tx); r.append(bt); }); return r; };
+      return el("div", { class: "testcup" }, el("h4", {}, (k === "A" ? "♨️ " : "❄️ ") + t), cup, el("div", { class: "fixed" }, k === "A" ? "الحرارة: دافئ (ثابت)" : "الحرارة: بارد (ثابت)"),
+        row("الماء:", "water", [[100, "100 مل"], [200, "200 مل"]]), row("السكر:", "sugar", [[1, "ملعقة"], [3, "3 ملاعق"]]), row("التحريك:", "stir", [[1, "نحرّك"], [0, "لا نحرّك"]])); };
+    function draw(k) { const c = cfg[k], cup = cupEl[k]; cup.querySelector(".w").style.height = (c.water === 100 ? 45 : 85) + "%"; const s = cup.querySelector(".sugar"); s.style.width = (c.sugar === 1 ? 30 : 60) + "px"; s.style.height = (c.sugar === 1 ? 14 : 26) + "px"; s.style.opacity = 1; s.style.transitionDuration = "0s"; }
+    const runB = el("button", { class: "btn bigbtn", onclick: run }, "▶ شغّل التجربة");
+    const fb = el("div", { class: "fb", hidden: "" });
+    box.append(el("h3", {}, "1. صمّم تجربة عادلة"), el("p", { class: "muted" }, "نريد أن نعرف أثر حرارة الماء فقط. ماذا يجب أن يكون متساويًا في الكأسين؟"),
+      el("div", { class: "tests" }, panel("A"), panel("B")), el("div", { class: "row", style: "justify-content:center;margin-top:10px" }, runB), fb, s1);
+    draw("A"); draw("B");
+    let attempts = 0;
+    function run() {
+      attempts++; const A = cfg.A, B = cfg.B, diff = [];
+      if (A.water !== B.water) diff.push("كمية الماء"); if (A.sugar !== B.sugar) diff.push("كمية السكر"); if (A.stir !== B.stir) diff.push("التحريك");
+      fb.hidden = false;
+      if (diff.length) { G.sfx.no(); fb.className = "fb no"; fb.textContent = `المقارنة غير عادلة: تغيّر مع الحرارة أيضًا: ${diff.join("، ")}. لن نعرف أي عامل سبّب الفرق. اجعلها متساوية.`; R.say("غيّرت أكثر من عامل! ثبّت الباقي.", "think"); return; }
+      G.sfx.ok(); fb.className = "fb ok"; fb.textContent = "مقارنة عادلة! الحرارة وحدها مختلفة. راقب النتيجة…"; runB.disabled = true; rec(attempts === 1);
+      const sa = cupEl.A.querySelector(".sugar"), sb = cupEl.B.querySelector(".sugar");
+      sa.style.transitionDuration = "3s"; sb.style.transitionDuration = "8s";
+      requestAnimationFrame(() => { sa.style.opacity = 0; sa.style.width = "4px"; sb.style.width = "12px"; sb.style.opacity = .35; });
+      setTimeout(() => { R.say("في هذه المحاكاة ذاب السكر أسرع في الكأس الدافئة.", "magnify");
+        s1.append(el("p", { class: "notice" }, "النتيجة في المحاكاة: ذاب السكر أسرع في الماء الدافئ. (عرض توضيحي، وليس قياسًا حقيقيًا بالثواني.)"));
+        if (st.predict !== null) s1.append(el("div", { class: "fb " + (st.predict === 0 ? "ok" : "no") }, st.predict === 0 ? "توقعك أكدته التجربة العادلة! 👏" : "التجربة أظهرت غير ما توقعت؛ هكذا يعدّل المحقق أفكاره بالدليل."));
+        s1.append(el("h3", {}, "2. لماذا كانت مقارنتك عادلة؟"));
+        G.evidence(s1, { prompt: "اختر السبب واسحبه إلى الخانة.", options: ["لأن الكأسين لونهما واحد", "لأن حرارة الماء وحدها تختلف، والباقي متساوٍ", "لأننا استخدمنا كأسين"], correct: 1,
+          ok: "أحسنت! في المقارنة العادلة نغيّر عاملًا واحدًا فقط ونثبّت الباقي.", no: "فكّر: ما الشيء الوحيد الذي اختلف بين الكأسين؟" }, f => { rec(f); finish(); });
+      }, 3400);
+    }
+  }
+}
+
+/* ===== النهاية والتقييم ===== */
+function finale() {
+  app.innerHTML = ""; toTop(); G.sfx.win(); G.confetti();
+  app.append(el("section", { class: "panel", style: "text-align:center" },
+    el("h1", { style: "font-size:32px;margin:.2em 0" }, "حللت الملفات الثلاثة!"), el("div", { class: "badge" }, "شارة", el("br"), "المحقق"),
+    el("p", {}, "تعلمت أن تفرّق بين ما تراه وما تستنتجه، وألا تكتفي بالفقاعات أو اللون، وأن تصمّم مقارنة عادلة. اختبر نفسك الآن بخمسة أسئلة."),
+    el("div", { class: "row", style: "justify-content:center" }, el("button", { class: "btn bigbtn", onclick: assess }, "ابدأ اختبار المحقق ←"), el("button", { class: "btn small ghost", onclick: office }, "مكتب المحقق"))));
+  R.say("أنت محقق حقيقي!", "cheer");
+}
+function assess() {
+  toTop(); R.say("أجب بهدوء، وابحث عن الدليل.", "think");
+  const box = el("div"); app.innerHTML = ""; app.append(box);
+  runAssessment(box, {
+    id: "investigator", title: "اختبار المحقق", critical: [2, 3, 5], goReview: k => openCase(k),
+    questions: [
+      { stem: "ضغط راشد إسفنجة مغمورة في الماء، فظهرت فقاعات. أي عبارة تمثل ملاحظة مباشرة؟", options: ["ظهرت فقاعات حول الإسفنجة", "تكوّن غاز جديد", "أصبحت الإسفنجة مادة مختلفة"], correct: 0, ok: "هذه ملاحظة مرئية.", no: "ما نراه مباشرة هو الفقاعات؛ سببها تفسير يحتاج دليلًا." },
+      { stem: "امتزج صلصال أزرق بصلصال أصفر، فظهر اللون الأخضر. ما التفسير الأنسب في هذا المثال؟", options: ["تكوّن غاز جديد", "امتزجت المواد الملونة الموجودة مسبقًا", "اختفى الصلصال الأصلي"], correct: 1, ok: "اللون وحده لا يكفي لإثبات التفاعل.", no: "بطاقة الدليل تؤكد امتزاج الألوان دون تفاعل في هذا المثال." },
+      { stem: "نختبر أثر الحرارة في سرعة ذوبان السكر. أي مقارنة عادلة؟", options: ["ماء دافئ وبارد مع كميتين مختلفتين من السكر", "ماء دافئ وبارد مع تحريك مختلف", "ماء دافئ وبارد مع تساوي الماء والسكر وحجم الحبيبات والتحريك"], correct: 2, ok: "الحرارة وحدها تختلف.", no: "إذا اختلف السكر أو التحريك فلن نعرف أثر الحرارة وحدها." },
+      { stem: "استخدم راشد ملعقة سكر في كأس وثلاث ملاعق في أخرى، مع اختلاف الحرارة. ما خطأ المقارنة؟", options: ["تغيّرت كمية السكر أيضًا", "لون الكأسين متشابه", "استخدم كأسين"], correct: 0, ok: "لا يمكن عزل أثر الحرارة إذا تغيرت كمية السكر أيضًا.", no: "يجب أن تبقى كمية السكر متساوية." },
+      { stem: "كان داخل كأس فارغة هواء، وعندما غُمرت الكأس مقلوبة في الماء ثم أُميلت خرجت فقاعات. ما مصدرها؟", options: ["غاز جديد من الماء", "الهواء الموجود داخل الكأس", "تحول زجاج الكأس إلى غاز"], correct: 1, ok: "الهواء المحبوس خرج عند الإمالة.", no: "اقرأ معطيات الموقف: كان الهواء موجودًا بالفعل." }
+    ],
+    review: [
+      { where: "الملف 1: لغز هواء الإسفنجة", go: 1, parallel: { stem: "بعد الضغط على إسفنجة مغمورة ظهرت فقاعات. ما الملاحظة المباشرة؟", options: ["تكون غاز جديد", "ظهرت فقاعات", "تغير نوع الإسفنجة"], correct: 1, fb: "نرى الفقاعات مباشرة، أما تفسيرها فيحتاج دليلًا." } },
+      { where: "الملف 2: لغز الألوان", go: 2, parallel: { stem: "خلطت قطعتا صلصال مختلفتا اللون، وبطاقة النتيجة تؤكد عدم التفاعل. ما تفسير اللون؟", options: ["امتزاج المواد الملونة", "اختفاء الصلصال", "تكوّن غاز"], correct: 0, fb: "المزج يغير اللون الظاهر دون إثبات مادة جديدة." } },
+      { where: "الملف 3: المقارنة العادلة", go: 3, parallel: { stem: "ندرس أثر حجم حبيبات السكر في سرعة الذوبان. أي تصميم عادل؟", options: ["حبيبات كبيرة وصغيرة وحرارتان مختلفتان", "حبيبات مختلفة وكميتان مختلفتان", "حبيبات كبيرة وصغيرة مع تساوي الكمية والماء والحرارة والتحريك"], correct: 2, fb: "نغيّر حجم الحبيبات وحده." } },
+      { where: "الملف 3: المقارنة العادلة", go: 3, parallel: { stem: "تغيرت حرارة الماء والتحريك معًا. هل المقارنة عادلة لدراسة الحرارة؟", options: ["نعم دائمًا", "لا، لأن عاملين تغيرا", "نعم إذا كان لون الكأسين واحدًا"], correct: 1, fb: "يجب تثبيت التحريك لدراسة الحرارة فقط." } },
+      { where: "الملف 1: لغز هواء الإسفنجة", go: 1, parallel: { stem: "أُميلت عبوة فارغة مغمورة مقلوبة في الماء، فخرجت فقاعات. كان داخلها هواء. ما مصدرها؟", options: ["الهواء الموجود أصلًا", "تحول العبوة إلى غاز", "مادة جديدة بلا دليل"], correct: 0, fb: "الفقاعات من الهواء المحبوس الذي خرج." } }
+    ]
+  });
+}
+new URLSearchParams(location.search).get("view") === "assess" ? assess() : office();
+</script>
+</body>
+</html>
