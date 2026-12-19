@@ -84,3 +84,4 @@ html:has(body.game){background:#0f2233}
 .guide-grid div{background:#F7F3E9;border-radius:12px;padding:8px 10px;font-size:15px}
 .guide-grid b{display:block;font-family:Cairo;color:var(--accent)}
 @media(max-width:600px){.guide-grid{grid-template-columns:1fr}}
+@media(min-width:701px) and (max-width:1400px){.rashid{flex-direction:column-reverse;align-items:flex-start;gap:2px}.rashid .bubble{max-width:150px;font-size:14px;margin:0 0 -6px}.rashid-img{width:96px}}
