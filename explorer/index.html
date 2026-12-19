@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مسار المستكشف – مفاتيح المختبر</title>
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+:root{--accent:var(--explorer)}
+.topbar{background:linear-gradient(90deg,#11283C,#3a2a1c)}
+.keys{display:flex;gap:8px;margin-inline-start:auto}
+.key{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12);font-size:22px;filter:grayscale(1);opacity:.55;transition:.3s}
+.key.on{background:var(--gold);filter:none;opacity:1;box-shadow:0 0 0 4px rgba(245,190,92,.35)}
+.imgs{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.pic{border:3px solid var(--line);border-radius:18px;overflow:hidden;background:#fff;padding:0;cursor:pointer;width:min(44%,260px);transition:.15s}
+.pic img{display:block;width:100%;height:170px;object-fit:cover}
+.pic span{display:block;font:700 17px Cairo;padding:6px}
+.pic.sel{border-color:var(--accent)} .pic.right{border-color:var(--ok)} .pic.wrong{border-color:var(--bad)}
+.pic.squish img{transform:scaleY(.82) scaleX(1.06);transition:transform .25s}
+.bins{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.bin{border:3px dashed var(--line);border-radius:18px;min-height:120px;padding:8px;text-align:center;background:#fffdf8;cursor:pointer}
+.bin h4{margin:0 0 6px;font-family:Cairo}
+.bin .chip{display:inline-block;background:#FDEBD8;border-radius:12px;padding:2px 10px;margin:2px;font-weight:700}
+.tray{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.token{border:3px solid var(--line);border-radius:16px;background:#fff;padding:4px;cursor:pointer;width:120px}
+.token img{width:100%;height:80px;object-fit:cover;border-radius:10px;display:block}
+.token b{font-family:Cairo;font-size:16px}
+.token.sel{border-color:var(--accent);box-shadow:0 0 0 4px rgba(232,139,53,.25)}
+.stage{position:relative;height:220px;max-width:420px;margin:10px auto;border-radius:20px;overflow:hidden;background:#fff;border:2px solid var(--line)}
+.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .4s}
+.slider{width:100%;max-width:420px;display:block;margin:8px auto;accent-color:var(--explorer)}
+.glass{position:relative;width:140px;height:170px;margin:70px auto 0;border:4px solid #9fb7c4;border-top:0;border-radius:0 0 26px 26px;background:linear-gradient(#fff0,#fff0)}
+.water{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#cfe9f4,#a9d6ea);border-radius:0 0 22px 22px;transition:height 2.2s}
+.grain{pointer-events:none;position:absolute;width:9px;height:9px;background:#fff;border:1px solid #c9d6dd;border-radius:2px;transition:all 1.4s}
+.crystal{position:absolute;bottom:6px;width:10px;height:10px;background:#fff;border:1px solid #b8c7cf;transform:rotate(45deg);opacity:0;transition:opacity 1.2s}
+.steam{position:absolute;top:-30px;left:50%;font-size:26px;opacity:0;transition:opacity .6s}
+.stepdots{display:flex;gap:6px;margin:6px 0 10px}.stepdots i{width:26px;height:6px;border-radius:4px;background:#E9E2D2}.stepdots i.on{background:var(--explorer)}
+.slide{display:grid;grid-template-columns:1fr 160px;gap:14px;align-items:center}
+.slide img.it{width:100%;border-radius:16px}
+@media(max-width:640px){.bins{grid-template-columns:1fr}.slide{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">🗝️ مسار المستكشف<small>مفاتيح المختبر</small></div>
+  <div class="keys" aria-label="المفاتيح"><span class="key" id="k1">🗝️</span><span class="key" id="k2">🗝️</span><span class="key" id="k3">🗝️</span><span class="key" id="k4">🗝️</span></div>
+</header>
+<main class="wrap" id="app"></main>
+
+<script src="../assets/config.js"></script>
+<script src="../assets/path.js"></script>
+<script>
+const app = document.getElementById("app");
+const IMG = n => "../assets/img/items/" + n + ".webp";
+const st = store.get("explorer-progress", { keys: [], first: {} });
+function saveSt() { store.set("explorer-progress", st); }
+function lightKeys() { [1,2,3,4].forEach(k => document.getElementById("k" + k).classList.toggle("on", st.keys.includes(k))); }
+lightKeys();
+
+/* ===== البداية والمثال ===== */
+const slides = [
+  { img: "sponge-stone", t: "هذه إسفنجة قابلة للضغط، وهذا حجر قاسٍ. كلاهما صلب!" },
+  { img: "spoon-milk-balloon", t: "الملعقة صلبة، والحليب سائل، والهواء داخل البالون غاز." },
+  { img: "paper-flat", t: "نلاحظ اللون والشكل والملمس، ونسأل: هل بقيت المادة نفسها؟ جرّب بنفسك!" }
+];
+function intro() {
+  app.innerHTML = "";
+  let i = 0;
+  const box = el("div", { class: "card" });
+  const draw = () => {
+    box.innerHTML = "";
+    box.append(el("span", { class: "pill" }, `مثال راشد ${i + 1} من ${slides.length}`),
+      el("div", { class: "slide", style: "margin-top:10px" },
+        el("div", {}, el("img", { class: "it", src: IMG(slides[i].img), alt: slides[i].t }), el("p", { style: "font:700 22px Cairo;margin:.5em 0" }, slides[i].t)),
+        el("img", { src: "../assets/img/rashid-present.webp", alt: "راشد يشرح", style: "width:150px;justify-self:center" })),
+      el("div", { class: "row" },
+        listenBtn(slides[i].t),
+        i > 0 ? el("button", { class: "btn ghost small", onclick: () => { i--; draw(); } }, "→ السابق") : "",
+        i < slides.length - 1 ? el("button", { class: "btn small", onclick: () => { i++; draw(); } }, "التالي ←")
+          : el("button", { class: "btn", onclick: () => openKey(nextKey()) }, "ابدأ فتح المفاتيح ←")));
+  };
+  app.append(el("div", { class: "card hero", style: "margin-bottom:16px" },
+    el("div", {}, el("span", { class: "pill" }, "مهمتك"), el("h1", { style: "margin:.3em 0;font-size:32px" }, "افتح صندوق المختبر بأربعة مفاتيح"),
+      el("p", {}, "كل مفتاح يُفتح عندما تلاحظ وتختار الإجابة التي يدعمها الدليل. لا يوجد وقت يلاحقك، ويمكنك المحاولة من جديد.")),
+    el("img", { src: "../assets/img/rashid-wave.webp", alt: "راشد يرحب" })), box);
+  draw();
+  if (st.keys.length) app.append(el("p", { class: "notice", style: "margin-top:14px" }, `فتحت ${st.keys.length} من 4 مفاتيح سابقًا. `, el("button", { class: "btn small", onclick: () => openKey(nextKey()) }, "أكمل")));
+}
+function nextKey() { for (const k of [1,2,3,4]) if (!st.keys.includes(k)) return k; return 5; }
+
+/* ===== إطار المفتاح ===== */
+const KEYS = {
+  1: { title: "المفتاح الأول – الخواص", steps: [k1a, k1b] },
+  2: { title: "المفتاح الثاني – الحالات", steps: [k2a, k2b] },
+  3: { title: "المفتاح الثالث – شكل جديد", steps: [k3a, k3b] },
+  4: { title: "المفتاح الرابع – أين الملح؟", steps: [k4a, k4b] }
+};
+function openKey(k) {
+  if (k === 5) return finish();
+  const K = KEYS[k]; let s = 0; let allFirst = true;
+  const run = () => {
+    app.innerHTML = "";
+    const card = el("div", { class: "card" });
+    const dots = el("div", { class: "stepdots" }, K.steps.map((_, j) => el("i", { class: j <= s ? "on" : "" })));
+    card.append(el("span", { class: "pill" }, `🗝️ ${k} من 4`), el("h2", { style: "margin:.3em 0 .1em" }, K.title), dots);
+    const body = el("div"); card.append(body); app.append(card);
+    const nav = el("div", { class: "row", style: "margin-top:14px" });
+    app.append(nav);
+    K.steps[s](body, first => {
+      allFirst = allFirst && first;
+      const isLast = s === K.steps.length - 1;
+      nav.append(el("button", { class: "btn", onclick: () => {
+        if (!isLast) { s++; run(); return; }
+        if (!st.keys.includes(k)) st.keys.push(k); st.first[k] = allFirst; saveSt(); lightKeys();
+        keyDone(k);
+      } }, isLast ? "افتح المفتاح 🗝️" : "التالي ←"));
+    });
+  };
+  run(); window.scrollTo(0, 0);
+}
+function keyDone(k) {
+  app.innerHTML = "";
+  app.append(el("div", { class: "card hero" },
+    el("div", {}, el("h2", { style: "font-size:30px;margin:.2em 0" }, `فُتح المفتاح ${k}! 🗝️`),
+      el("p", {}, k < 4 ? "أحسنت. بقي " + (4 - st.keys.length) + " من المفاتيح." : "فتحت المفاتيح الأربعة!"),
+      el("button", { class: "btn", onclick: () => openKey(nextKey()) }, nextKey() === 5 ? "افتح الصندوق ←" : "المفتاح التالي ←")),
+    el("img", { src: "../assets/img/rashid-thumbs.webp", alt: "راشد يرفع إبهامه" })));
+}
+
+/* المفتاح 1: الخواص */
+function k1a(box, done) {
+  box.append(el("p", { style: "font:700 21px Cairo" }, "اضغط على الشيء اللين."), listenBtn("اضغط على الشيء اللين"));
+  const fb = el("div", { class: "fb", hidden: "" }); let tries = 0, solved = false;
+  const imgs = el("div", { class: "imgs" });
+  [["sponge", "إسفنجة", true], ["stone", "حجر", false]].forEach(([n, t, soft]) => {
+    const b = el("button", { class: "pic" }, el("img", { src: IMG(n), alt: t }), el("span", {}, t));
+    b.onclick = () => { if (solved) return; tries++;
+      imgs.querySelectorAll(".pic").forEach(x => x.classList.remove("wrong"));
+      if (soft) { solved = true; b.classList.add("right", "squish"); fb.className = "fb ok"; fb.textContent = "نعم، الإسفنجة لينة تنضغط، والحجر قاسٍ؛ وكلاهما صلب."; done(tries === 1); }
+      else { b.classList.add("wrong"); fb.className = "fb no"; fb.textContent = "انظر إلى ما يحدث عند الضغط: الحجر لا ينضغط. جرّب الآخر."; }
+      fb.hidden = false; };
+    imgs.append(b);
+  });
+  box.append(imgs, fb);
+}
+function k1b(box, done) {
+  box.append(el("div", { class: "imgs" }, el("div", { class: "pic", style: "cursor:default" }, el("img", { src: IMG("sponge-stone"), alt: "إسفنجة وحجر" }))));
+  choiceStep(box, { prompt: "ما الخاصية التي اختلفت بين الإسفنجة والحجر عند الضغط؟", options: ["اللون", "الملمس: لين وقاسٍ", "الحالة: صلب وسائل"], correct: 1,
+    ok: "صحيح! الملمس هو المختلف، والاثنان صلبان.", no: "اللون ليس المقصود، وكلاهما صلب. فكّر فيما تشعر به عند الضغط." }, done);
+}
+
+/* المفتاح 2: الحالات */
+function k2a(box, done) {
+  box.append(el("p", { style: "font:700 21px Cairo" }, "اختر بطاقة، ثم اضغط على الحالة المناسبة لها."), listenBtn("اختر بطاقة، ثم اضغط على الحالة المناسبة لها"));
+  const items = [["spoon", "ملعقة", "s"], ["milk", "حليب", "l"], ["balloon", "الهواء داخل البالون", "g"]];
+  let sel = null, placed = 0, mistakes = 0;
+  const fb = el("div", { class: "fb", hidden: "" });
+  const tray = el("div", { class: "tray" });
+  items.forEach(([n, t, s]) => {
+    const tok = el("button", { class: "token", "data-s": s }, el("img", { src: IMG(n), alt: t }), el("b", {}, t));
+    tok.onclick = () => { tray.querySelectorAll(".token").forEach(x => x.classList.remove("sel")); tok.classList.add("sel"); sel = tok; };
+    tray.append(tok);
+  });
+  const bins = el("div", { class: "bins" });
+  [["s", "صلب"], ["l", "سائل"], ["g", "غاز"]].forEach(([s, t]) => {
+    const bin = el("div", { class: "bin", role: "button", tabindex: "0" }, el("h4", {}, t));
+    const put = () => { if (!sel) { fb.hidden = false; fb.className = "fb no"; fb.textContent = "اختر بطاقة أولًا."; return; }
+      if (sel.dataset.s === s) { bin.append(el("span", { class: "chip" }, sel.querySelector("b").textContent)); sel.remove(); sel = null; placed++;
+        fb.className = "fb ok"; fb.textContent = "أحسنت!"; fb.hidden = false;
+        if (placed === 3) { fb.textContent = "ممتاز! الملعقة صلبة، والحليب سائل، والهواء داخل البالون غاز."; done(mistakes === 0); } }
+      else { mistakes++; fb.className = "fb no"; fb.hidden = false; fb.textContent = "فكّر في شكل المادة وقدرتها على الانتشار. الهواء داخل البالون غير الغلاف المطاطي."; } };
+    bin.onclick = put; bin.onkeydown = e => { if (e.key === "Enter") put(); };
+    bins.append(bin);
+  });
+  box.append(tray, bins, fb);
+}
+function k2b(box, done) {
+  const stage = el("div", { class: "stage" }, el("img", { src: IMG("water-bowl"), alt: "ماء سائل في وعاء", id: "sw" }), el("img", { src: IMG("ice"), alt: "جليد", id: "si", style: "opacity:0" }));
+  const q = el("div");
+  let phase = 0, allFirst = true;
+  const coolBtn = el("button", { class: "btn", onclick: () => { stage.querySelector("#si").style.opacity = 1; coolBtn.disabled = true;
+    choiceStep(q, { prompt: "برّدنا الماء فصار جليدًا. ما اسم هذا التحول؟", options: ["انصهار", "تجمد", "تبخر"], correct: 1, ok: "صحيح! التجمد تحول السائل إلى صلب.", no: "الماء برد وصار صلبًا. ما اسم التحول من سائل إلى صلب؟" },
+      f => { allFirst = allFirst && f; warmBtn.disabled = false; }); } }, "❄️ برّد الماء");
+  const warmBtn = el("button", { class: "btn", disabled: "", onclick: () => { stage.querySelector("#si").style.opacity = 0; warmBtn.disabled = true; q.innerHTML = "";
+    choiceStep(q, { prompt: "دفّأنا الجليد فصار ماءً سائلًا. ما اسم هذا التحول؟", options: ["تجمد", "تكثف", "انصهار"], correct: 2, ok: "صحيح! الانصهار تحول الصلب إلى سائل.", no: "الجليد صار سائلًا. ما اسم التحول من صلب إلى سائل؟" },
+      f => done(allFirst && f)); } }, "☀️ دفّئ الجليد");
+  box.append(el("p", { style: "font:700 21px Cairo" }, "جرّب الزرّين بالترتيب ولاحظ."), stage, el("div", { class: "row", style: "justify-content:center" }, coolBtn, warmBtn), q);
+}
+
+/* المفتاح 3: الشكل */
+function k3a(box, done) {
+  const stage = el("div", { class: "stage" }, el("img", { src: IMG("paper-flat"), alt: "ورقة مسطحة" }), el("img", { src: IMG("paper-folded"), alt: "ورقة مطوية", style: "opacity:0" }));
+  const sl = el("input", { type: "range", min: "0", max: "100", value: "0", class: "slider", "aria-label": "اطوِ الورقة" });
+  const q = el("div"); let shown = false;
+  sl.oninput = () => { stage.children[1].style.opacity = sl.value / 100; if (sl.value > 90 && !shown) { shown = true;
+    choiceStep(q, { prompt: "طويت الورقة. ماذا بقي؟", options: ["الورق نفسه", "مادة جديدة", "ماء"], correct: 0, ok: "صحيح! تغيّر الشكل، وبقيت المادة ورقًا.", no: "انظر إلى نوع المادة في الصورتين: هل صارت شيئًا آخر؟" }, done); } };
+  box.append(el("p", { style: "font:700 21px Cairo" }, "حرّك المؤشر لتطوي الورقة."), stage, sl,
+    el("button", { class: "btn small ghost", onclick: () => { sl.value = 100; sl.oninput(); } }, "اطوِ الورقة (بديل للتحريك)"), q);
+}
+function k3b(box, done) {
+  box.append(el("div", { class: "imgs" },
+    el("div", { class: "pic", style: "cursor:default" }, el("img", { src: IMG("clay-cube"), alt: "صلصال مكعب" }), el("span", {}, "قبل")),
+    el("div", { class: "pic", style: "cursor:default" }, el("img", { src: IMG("clay-ball"), alt: "صلصال كرة" }), el("span", {}, "بعد"))));
+  choiceStep(box, { prompt: "شكّل راشد الصلصال الأحمر من مكعب إلى كرة. ما نوع هذا التغير؟", options: ["تغير فيزيائي: تغير الشكل وبقي الصلصال", "تغير كيميائي: صار مادة جديدة", "تغير حالة: صار سائلًا"], correct: 0,
+    ok: "أحسنت! الشكل تغيّر، وبقي اللون ونوع المادة.", no: "قارن قبل وبعد: هل تغيّر اللون أو نوع المادة؟ أم الشكل فقط؟" }, done);
+}
+
+/* المفتاح 4: المخلوط */
+function k4a(box, done) {
+  box.append(el("p", { style: "font:700 21px Cairo" }, "اضغط على الملح والماء لتضعهما معًا، ثم شغّل التجربة الرقمية."), listenBtn("اضغط على الملح والماء لتضعهما معًا، ثم شغّل التجربة الرقمية"));
+  const glass = el("div", { class: "glass" }, el("div", { class: "water" }), el("div", { class: "steam" }, "♨️"));
+  const grains = []; for (let i = 0; i < 14; i++) { const g = el("div", { class: "grain" }); g.style.left = (20 + Math.random() * 90) + "px"; g.style.top = (-40 - Math.random() * 30) + "px"; g.style.opacity = 0; grains.push(g); glass.append(g); }
+  const crystals = []; for (let i = 0; i < 9; i++) { const c = el("div", { class: "crystal" }); c.style.left = (18 + i * 11) + "px"; crystals.push(c); glass.append(c); }
+  const q = el("div"); let have = { salt: false, water: false };
+  const btns = el("div", { class: "row", style: "justify-content:center;margin:10px 0" });
+  const run = el("button", { class: "btn", disabled: "" }, "▶ شغّل: ذوبان ثم تبخر");
+  const add = (k, t) => el("button", { class: "btn ghost small" }, t);
+  const bs = add("salt", "🧂 ملح"), bw = add("water", "💧 ماء");
+  bs.onclick = () => { have.salt = true; bs.disabled = true; grains.forEach(g => { g.style.opacity = 1; }); check(); };
+  bw.onclick = () => { have.water = true; bw.disabled = true; glass.querySelector(".water").style.height = "75%"; check(); };
+  const check = () => { if (have.salt && have.water) run.disabled = false; };
+  run.onclick = () => { run.disabled = true;
+    grains.forEach(g => { g.style.top = (90 + Math.random() * 50) + "px"; });
+    setTimeout(() => grains.forEach(g => g.style.opacity = 0), 1500);
+    setTimeout(() => { glass.querySelector(".steam").style.opacity = 1; glass.querySelector(".water").style.height = "4%"; }, 3200);
+    setTimeout(() => { crystals.forEach(c => c.style.opacity = 1); glass.querySelector(".steam").style.opacity = 0;
+      choiceStep(q, { prompt: "ممّ يتكوّن المخلوط الذي صنعته؟", options: ["ماء فقط؛ لأن الملح اختفى", "ملح وماء", "مادة جديدة واحدة"], correct: 1, ok: "صحيح! المخلوط ملح وماء، حتى عندما لا نرى الحبيبات.", no: "عدم رؤية الحبيبات لا يعني اختفاءها. ماذا وضعت في الكأس؟" }, done); }, 5600);
+  };
+  btns.append(bs, bw, run);
+  box.append(btns, glass, el("p", { class: "muted", style: "text-align:center" }, "تجربة رقمية آمنة؛ لا نسخّن شيئًا في البيت."), q);
+}
+function k4b(box, done) {
+  box.append(el("div", { class: "imgs" },
+    el("div", { class: "pic", style: "cursor:default" }, el("img", { src: IMG("dish-crystals"), alt: "طبق فيه بلورات ملح بعد التبخر" }), el("span", {}, "بعد تبخر الماء المالح"))));
+  choiceStep(box, { prompt: "ما الدليل على أن الملح لم يختفِ عندما ذاب؟", options: ["كان المحلول شفافًا", "ظهرت بلورات الملح بعد تبخر الماء", "صار الكأس باردًا"], correct: 1,
+    ok: "أحسنت! لم تختفِ حبيبات الملح؛ بقي الملح مذابًا، وظهرت بلوراته عند تبخر الماء.", no: "الشفافية لا تكشف المادة المذابة. ما الذي ظهر بعد تبخر الماء؟" }, done);
+}
+
+/* ===== النهاية والتقييم ===== */
+function finish() {
+  app.innerHTML = "";
+  app.append(el("div", { class: "card hero" },
+    el("div", {}, el("h1", { style: "font-size:32px;margin:.2em 0" }, "فُتح صندوق المختبر! 🎉"),
+      el("p", {}, "استعدت أسس الخواص والحالات والتغير الفيزيائي والمخاليط. الآن اختبر نفسك بخمسة أسئلة قصيرة."),
+      el("div", { class: "row" }, el("button", { class: "btn", onclick: assess }, "ابدأ تقييم المسار ←"),
+        el("button", { class: "btn ghost small", onclick: () => { st.keys = []; saveSt(); lightKeys(); intro(); } }, "أعد النشاط"))),
+    el("img", { src: "../assets/img/rashid-cheer.webp", alt: "راشد يحتفل" })));
+}
+function assess() {
+  window.scrollTo(0, 0);
+  runAssessment(app, {
+    id: "explorer", title: "اختبار المفاتيح", critical: [4, 5],
+    goReview: k => openKey(k),
+    questions: [
+      { stem: "قطعتان من القماش: الأولى ملساء، والثانية خشنة. ما الخاصية المختلفة؟", options: ["الملمس", "الحالة", "نوع الشكل"], correct: 0, ok: "ملساء وخشنة تصفان الملمس.", no: "الملاحظة تقارن الملمس؛ لم تتغير الحالة أو يُذكر اختلاف الشكل." },
+      { stem: "ما حالة عصير في كوب؟", options: ["غازية", "سائلة", "صلبة"], correct: 1, ok: "العصير سائل يتخذ شكل الكوب.", no: "العصير يجري ويتخذ شكل الكوب، فهو سائل." },
+      { stem: "عندما يصبح الماء جليدًا في المجمّد، ماذا يسمى؟", options: ["انصهار", "تبخر", "تجمد"], correct: 2, ok: "التجمد من سائل إلى صلب.", no: "الماء يبرد ويتحول إلى صلب، وهذا تجمد." },
+      { stem: "شكّلت طفلة عجين اللعب على شكل نجمة، وبقي العجين نفسه. أي وصف صحيح؟", options: ["تغير فيزيائي لأن العجين بقي نفسه", "تغير كيميائي لأن شكله تغير", "تغير حالة لأن شكله صار نجمة"], correct: 0, ok: "تغير الشكل فقط وبقي نوع المادة.", no: "بقي عجينًا؛ تغير الشكل لا يعني مادة جديدة." },
+      { stem: "ذاب ملح في ماء، وظهرت بلورات ملح عند تبخر الماء. أي عبارة صحيحة؟", options: ["اختفى الملح ولم يبق شيء", "كان المخلوط ملحًا وماءً، وبقي الملح مذابًا", "صار الماء نفسه ملحًا"], correct: 1, ok: "البلورات دليل على بقاء الملح.", no: "الماء تبخر وبقي الملح الذي كان مذابًا." }
+    ],
+    review: [
+      { where: "المفتاح الأول – الخواص", go: 1, parallel: { stem: "كان للحجر ملمس خشن وللإسفنجة ملمس لين. ما الخاصية التي قارنتها؟", options: ["اللون", "الملمس", "الشكل"], correct: 1, fb: "خشن ولين وصفان للملمس." } },
+      { where: "المفتاح الثاني – الحالات", go: 2, parallel: { stem: "ما حالة الهواء في الغرفة؟", options: ["غازية", "صلبة", "سائلة"], correct: 0, fb: "الهواء غاز ينتشر في الفراغ المتاح." } },
+      { where: "المفتاح الثاني – الحالات", go: 2, parallel: { stem: "تحول عصير في المجمد إلى مادة صلبة. ما التحول؟", options: ["تكثف", "انصهار", "تجمد"], correct: 2, fb: "التجمد من سائل إلى صلب." } },
+      { where: "المفتاح الثالث – شكل جديد", go: 3, parallel: { stem: "طُويت ورقة على هيئة مروحة وبقيت ورقًا. ما الذي تغير؟", options: ["تغير نوع الورق", "تغير شكله", "تحول إلى غاز"], correct: 1, fb: "بقي نوع الورق وتغير الشكل فقط." } },
+      { where: "المفتاح الرابع – أين الملح؟", go: 4, parallel: { stem: "في إناء ماء مالح ظهرت بلورات بعد التبخر. ما الذي بقي؟", options: ["الملح المذاب أصلًا", "لا شيء", "ملح مصنوع من الماء"], correct: 0, fb: "البلورات من الملح الموجود قبل التبخر." } }
+    ]
+  });
+}
+
+const q = new URLSearchParams(location.search);
+if (q.get("view") === "assess") assess(); else intro();
+</script>
+</body>
+</html>
