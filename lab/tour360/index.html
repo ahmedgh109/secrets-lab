@@ -52,7 +52,7 @@ a-scene{position:fixed!important;inset:0}
 </a-scene>
 
 <button class="btn small gold listbtn" id="listBtn">📋 قائمة المحطات</button>
-<div class="tip" id="tip">اسحب لتدور في المختبر 🔄 واضغط على أي صورة مرقّمة لتحلّ لغزها</div>
+<div class="tip" id="tip">⏳ يتم تحميل المختبر… ثم اسحب لتدور في المختبر 🔄 واضغط على أي صورة مرقّمة لتحلّ لغزها</div>
 
 <div class="modal intro" id="intro">
   <div class="sheet">
@@ -168,7 +168,11 @@ $("listBtn").onclick = () => {
   S.forEach((s, i) => { const b = document.createElement("button"); if (done[i]) b.className = "done"; b.innerHTML = `<img src="${s.img}" alt=""><div>${i + 1}. ${s.t} ${done[i] ? "⭐" : ""}</div>`; b.onclick = () => openStation(i); $("gl").append(b); });
   $("modal").hidden = false;
 };
-$("go").onclick = () => { $("intro").hidden = true; G.sfx.pick(); setTimeout(() => $("tip").hidden = true, 7000); };
+function glOK(){ try{ const c=document.createElement("canvas"); return !!(window.WebGLRenderingContext && (c.getContext("webgl")||c.getContext("experimental-webgl"))); }catch(e){ return false; } }
+const sceneEl=document.querySelector("a-scene"); let loaded=false;
+sceneEl.addEventListener("loaded",()=>{loaded=true;});
+$("go").onclick = () => {
+  if(!glOK()){ $("intro").hidden=true; $("tip").textContent="جهازك لا يعرض المشهد ثلاثي الأبعاد؛ استخدم قائمة المحطات – الأسئلة نفسها."; $("listBtn").click(); return; } $("intro").hidden = true; G.sfx.pick(); setTimeout(() => $("tip").hidden = true, 7000); };
 score(); paintRings();
 </script>
 </body>
