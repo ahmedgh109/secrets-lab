@@ -1,0 +1,77 @@
+/* واجهة الألعاب: مشهد المختبر */
+body.game{background:#0f2233 url(img/lab-bg.webp) center/cover fixed;min-height:100vh}
+body.game::before{content:"";position:fixed;inset:0;background:linear-gradient(180deg,rgba(13,30,45,.55),rgba(13,30,45,.25) 40%,rgba(13,30,45,.6));z-index:-1}
+.game .topbar{background:rgba(17,40,60,.82);backdrop-filter:blur(6px)}
+.iconbtn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:50%;width:40px;height:40px;font-size:18px;cursor:pointer}
+.locks{display:flex;gap:6px;margin-inline-start:auto;margin-inline-end:10px}
+.lock{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.1);font-size:19px;transition:.3s}
+.lock.open{background:var(--gold);box-shadow:0 0 14px rgba(245,190,92,.7)}
+.lock.pop{animation:lockpop .8s}@keyframes lockpop{30%{transform:scale(1.6) rotate(-18deg)}100%{transform:none}}
+.bench{max-width:980px;margin:18px auto 150px;padding:0 14px}
+.panel{background:rgba(247,243,233,.97);border-radius:26px;box-shadow:0 18px 50px rgba(0,0,0,.35);padding:22px 24px;position:relative;overflow:hidden}
+.panel::after{content:"";position:absolute;inset:auto 0 0 0;height:10px;background:linear-gradient(90deg,#8a5a34,#b07a4b,#8a5a34)}
+.panel h2{margin:.1em 0 .2em;font-size:28px}
+.qline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}
+.qline h3{margin:0;font-size:21px}
+.stepbar{display:flex;gap:6px;margin:6px 0 4px}.stepbar i{width:34px;height:7px;border-radius:5px;background:#E3DACA}.stepbar i.on{background:var(--accent)}
+/* مشهد الطاولة */
+.table{position:relative;margin:14px 0 6px;border-radius:20px;background:linear-gradient(#efe6d5,#e5d7bf);border:2px solid #dccdb2;min-height:250px;padding:16px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:center}
+.obj{position:relative;width:200px;text-align:center;user-select:none;-webkit-user-select:none;touch-action:none}
+.obj img{width:100%;height:150px;object-fit:contain;border-radius:16px;background:#fff;border:3px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.12);transition:transform .2s,border-color .2s;pointer-events:none}
+.obj b{display:block;font:800 17px Cairo;margin-top:6px}
+.obj.squish img{transform:scaleY(.72) scaleX(1.12);transform-origin:bottom}
+.obj.hard img{animation:shake .35s}
+.obj.done img{border-color:var(--ok)}
+.drag{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;position:relative;z-index:2}
+.drag.dragging{cursor:grabbing;z-index:50;filter:drop-shadow(0 12px 18px rgba(0,0,0,.3))}
+.drag.sel{outline:4px solid var(--gold);outline-offset:3px;border-radius:16px}
+.shake{animation:shake .4s}@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+.over{outline:4px dashed var(--accent)!important;outline-offset:4px;background:rgba(255,255,255,.6)!important}
+.pickme{outline:3px dashed var(--gold);outline-offset:3px;cursor:pointer}
+/* أدوات صغيرة قابلة للسحب */
+.tools{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.tool{width:92px;height:92px;border-radius:22px;background:#fff;border:3px solid #fff;box-shadow:0 6px 14px rgba(0,0,0,.14);display:grid;place-items:center;font-size:44px;line-height:1}
+.tool small{display:block;font:700 13px Cairo;color:var(--ink);margin-top:-6px}
+.tool.used{opacity:.35;pointer-events:none}
+/* رفوف التصنيف */
+.shelves{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.shelf{min-height:150px;border-radius:18px;background:linear-gradient(#fff,#f6efe2);border:3px dashed #d8c9ad;padding:10px;text-align:center;transition:.2s}
+.shelf h4{margin:0 0 6px;font:900 20px Cairo}
+.shelf .mini{display:inline-block;width:74px;margin:3px}
+.shelf .mini img{width:74px;height:56px;object-fit:contain;background:#fff;border-radius:10px}
+.shelf .mini span{display:block;font:700 12px Cairo}
+.shelf.good{border-style:solid;border-color:var(--ok)}
+.items{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.items .obj{width:130px}.items .obj img{height:96px}
+/* بطاقات الدليل */
+.slot{margin:12px auto 8px;max-width:520px;min-height:66px;border-radius:18px;border:3px dashed #cdbd9f;display:grid;place-items:center;background:#fffdf8;color:#8b7f6a;font-weight:700;padding:8px;transition:.2s}
+.slot.ok{border-style:solid;border-color:var(--ok);background:#EEF8F2}
+.cards{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.ecard{background:#fff;border:3px solid #e3d8c4;border-radius:16px;padding:12px 18px;font:800 18px Cairo;box-shadow:0 4px 0 #d9ccb4;max-width:340px}
+.ecard.placed{border-color:var(--ok);box-shadow:none;cursor:default}
+/* راشد */
+.rashid{position:fixed;left:14px;bottom:10px;z-index:40;display:flex;align-items:flex-end;gap:6px;pointer-events:none}
+.rashid-img{width:118px;filter:drop-shadow(0 8px 14px rgba(0,0,0,.35))}
+.rashid-img.hop{animation:hop .5s}@keyframes hop{40%{transform:translateY(-14px)}}
+.bubble{max-width:260px;background:#fff;border-radius:18px 18px 18px 4px;padding:10px 14px;font:700 16px Tajawal;color:var(--ink);box-shadow:0 8px 20px rgba(0,0,0,.25);margin-bottom:70px;opacity:0}
+.bubble.in{animation:bub .35s forwards}@keyframes bub{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(max-width:700px){.rashid-img{width:78px}.bubble{max-width:200px;font-size:14px;margin-bottom:46px}.bench{margin-bottom:130px}.obj{width:150px}.obj img{height:120px}.shelves{grid-template-columns:1fr}.tool{width:78px;height:78px;font-size:36px}}
+/* صندوق الأسرار */
+.chestwrap{display:grid;place-items:center;margin:10px 0}
+.chest{position:relative;width:240px;height:170px}
+.chest .body{position:absolute;bottom:0;left:0;right:0;height:110px;border-radius:12px 12px 18px 18px;background:linear-gradient(#a8693a,#7a4a27);border:5px solid #5a361b;box-shadow:inset 0 -10px 0 rgba(0,0,0,.15)}
+.chest .lid{position:absolute;top:8px;left:0;right:0;height:70px;border-radius:60px 60px 10px 10px;background:linear-gradient(#b97a46,#8b5630);border:5px solid #5a361b;transform-origin:50% 100%;transition:transform 1s cubic-bezier(.3,1.6,.5,1)}
+.chest.open .lid{transform:translateY(-34px) rotate(-14deg)}
+.chest .band{position:absolute;bottom:40px;left:-5px;right:-5px;height:14px;background:#d9a93f;border:3px solid #5a361b}
+.chest .padlocks{position:absolute;bottom:22px;left:0;right:0;display:flex;justify-content:center;gap:8px;font-size:24px}
+.chest .glow{position:absolute;inset:-30px;border-radius:50%;background:radial-gradient(rgba(245,190,92,.9),transparent 60%);opacity:0;transition:opacity 1s}
+.chest.open .glow{opacity:1}
+.passport{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.passport span{width:84px;height:84px;border-radius:50%;border:4px solid var(--accent);display:grid;place-items:center;text-align:center;font:900 13px Cairo;color:var(--accent);transform:rotate(-10deg);background:#fff8ee;opacity:.2}
+.passport span.on{opacity:1;animation:stampin .45s}
+@keyframes stampin{from{transform:scale(2.2) rotate(-10deg);opacity:0}to{transform:rotate(-10deg);opacity:1}}
+canvas.confetti{position:fixed;inset:0;pointer-events:none;z-index:100}
+.bigbtn{font-size:21px;padding:15px 34px}
+.game img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+.game .stage,.game .table{user-select:none;-webkit-user-select:none}
+@media(max-width:700px){.game .brand{font-size:16px;white-space:nowrap}.game .brand small{font-size:11px}.lock{width:30px;height:30px;font-size:15px;border-radius:9px}.locks{gap:4px;margin-inline-end:6px}.iconbtn{width:34px;height:34px;font-size:15px}.panel{padding:16px 14px}.panel h2{font-size:23px}.rashid-img{width:64px}.bubble{max-width:180px;margin-bottom:34px}.bench{margin-bottom:170px}}
