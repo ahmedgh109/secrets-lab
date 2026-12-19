@@ -486,7 +486,9 @@ function summary() {
         el("div", { class: "vcard" }, el("img", { src: IMG("lab/final2"), alt: "سلسلة صدئة", style: "width:100%;border-radius:12px" }), el("p", {}, "⚠️ مشكلة: صدأ الحديد مادة جديدة تُضعف الحديد مع الوقت."))),
       el("p", {}, "هل تستطيع التفكير في مثال آخر من بيتك؟ ناقشه مع معلمك."),
       el("h3", {}, "🔄 جولة 360° في المختبر"),
-      el("p", {}, "اسحب الصورة بإصبعك لتدور في المختبر. ابحث عن: الورق والرماد، والفقاعات والرغوة، والملوّن والكرملة، والخبز والسلسلة الصدئة. في أيها تكوّنت مادة جديدة؟"),
+      el("div", { class: "vcard", style: "border:3px solid #F5BE5C;margin:8px 0" }, el("p", { style: "margin:0 0 8px" }, el("b", {}, "🎯 الجولة التفاعلية: "), "8 محطات حولك في المختبر؛ في كل محطة سؤالان: نوع التغيّر والدليل، مع تفسير ونجوم."),
+        el("a", { class: "btn gold", href: "tour360/" }, "ابدأ الجولة التفاعلية 360° ←")),
+      el("p", {}, "أو شاهد المختبر في عرض Momento360: اسحب الصورة بإصبعك لتدور في المختبر. ابحث عن: الورق والرماد، والفقاعات والرغوة، والملوّن والكرملة، والخبز والسلسلة الصدئة. في أيها تكوّنت مادة جديدة؟"),
       el("div", { class: "pano" }, el("iframe", { src: "https://momento360.com/e/u/d8f39b1e399c4af59315d911e2e348a8?display-plan=false&size=medium", title: "جولة 360 في مختبر التحوّلات", loading: "lazy", allow: "fullscreen; gyroscope; accelerometer", allowfullscreen: "" })),
       el("a", { class: "btn small ghost", href: "https://momento360.com/e/u/d8f39b1e399c4af59315d911e2e348a8", target: "_blank", rel: "noopener" }, "افتح الجولة بملء الشاشة ↗")),
     el("div", { class: "row", style: "justify-content:center;margin-top:14px" }, el("button", { class: "btn bigbtn", "data-next": "", onclick: () => { prog.summary = true; save(); challengeIntro(); } }, "إلى التحدي النهائي 🏆 ←"))));
