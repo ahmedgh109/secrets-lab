@@ -1,6 +1,6 @@
 // روابط المشروع: تُحدَّث بعد نشر الكتاب
 window.SITE = {
-  bookUrl: "https://read.bookcreator.com/3Y9mEcUgi3cIQI1m7vkPHPNZZ352/lClW62YOTGuKWaDQwNv1fQ",            // رابط كتاب Book Creator المنشور
+  bookUrl: "https://read.bookcreator.com/3Y9mEcUgi3cIQI1m7vkPHPNZZ352/bx3QiuqBSRimsKI4iLqmqQ",            // رابط كتاب Book Creator المنشور
   paths: {
     explorer:     { name: "المستكشف", page: 13, url: "../explorer/",     color: "explorer",     img: "rashid-present", symbol: "🗝️" },
     researcher:   { name: "الباحث",   page: 19, url: "../researcher/",   color: "researcher",   img: "rashid-think",   symbol: "📋" },
