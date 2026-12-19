@@ -74,6 +74,7 @@ function start() {
     el("div", { class: "row", style: "justify-content:center;gap:8px;margin-top:10px" },
       el("a", { class: "btn small ghost", href: "../markers/lab-cards.pdf", target: "_blank" }, "🖨️ بطاقات الألغاز (PDF)"),
       el("a", { class: "btn small ghost", href: "worksheet.pdf", target: "_blank" }, "📓 دفتر أدلة راشد للطباعة (PDF)"),
+      el("a", { class: "btn small ghost", href: "https://mywebar.com/p/Project_4_68b073txvq", target: "_blank", rel: "noopener" }, "🧊 المختبر ثلاثي الأبعاد (MyWebAR)"),
       s > 0 ? el("button", { class: "btn small ghost", onclick: chooseMode }, "↺ أعد زيارة المحطات") : ""),
     pathGuide({
       rows: [["الهدف المشترك", "أن يميّز التلميذ التغيّر الفيزيائي من التغيّر الكيميائي في أمثلة محسوسة، ويستند إلى دليل تكوّن مادة جديدة."], ["لغز الورق", "أن يقارن بين تمزيق الورق واحتراقه، ويحدد الدليل على المادة الجديدة."], ["لغز الفقاعات", "أن يميّز غازًا كان موجودًا من غاز تكوّن بالتفاعل."], ["لغز اللون", "أن يميّز تغيّر اللون بالانتشار من تكوّن مواد جديدة."]],
@@ -94,7 +95,8 @@ function chooseMode() {
   app.append(el("section", { class: "panel" }, el("h2", {}, "كيف تفتح المختبر المعزز؟"),
     el("ol", { class: "howto" }, el("li", {}, "اطبع بطاقات الألغاز الثلاث أو اعرضها على شاشة أخرى."), el("li", {}, "اضغط «ابدأ بالواقع المعزز» واسمح باستخدام الكاميرا."), el("li", {}, "وجّه الكاميرا إلى بطاقة اللغز كلها."), el("li", {}, "اضغط «قبل» و«بعد»، ثم اكشف الدليل.")),
     el("p", { class: "muted" }, "إذا لم تُفتح الكاميرا، اختر البديل دون كاميرا أو اطلب مساعدة المعلم. لا نحفظ أي صورة من الكاميرا."),
-    modeChoice()));
+    modeChoice(),
+    el("div", { class: "notice", style: "margin-top:12px" }, "🧊 تجربة إضافية: ", el("a", { href: "https://mywebar.com/p/Project_4_68b073txvq", target: "_blank", rel: "noopener" }, "المختبر ثلاثي الأبعاد على MyWebAR"), " — امسح رمز بطاقة «المختبر ثلاثي الأبعاد» فتظهر الألغاز الثلاثة فوقه، واضغط «قبل ⇄ بعد».")));
 }
 
 /* ===== الدخول إلى الكاميرا ===== */
@@ -181,11 +183,11 @@ function buildScene() {
         <a-image id="pa${side}${n}" src="${IMG("lab/" + k + side + "-after")}" width=".66" height=".57" position="0 0 .004" material="transparent:true;opacity:0;shader:flat"></a-image>
       </a-entity>`;
     return `<a-entity mindar-image-target="targetIndex: ${n - 1}" id="mk${n}">
-      <a-entity rotation="90 0 0" position="0 -.3 0" scale=".62 .62 .62"><a-entity class="usr" id="usr${n}">
+      <a-entity rotation="90 0 0" position="0 -.16 0" scale=".62 .62 .62"><a-entity class="usr" id="usr${n}">
         <a-box width="1.5" height=".05" depth=".72" position="0 .025 .05" color="#a8754a" roughness=".9"></a-box>
         <a-entity position="0 .05 .05">${MODELS[n]}
-          <a-image class="abl" src="#ablA" width=".16" height=".16" position=".36 .75 0"></a-image>
-          <a-image class="abl" src="#ablB" width=".16" height=".16" position="-.36 .75 0"></a-image>
+          <a-image class="abl" src="#ablA" width=".2" height=".2" rotation="-90 0 0" position=".62 .03 .27"></a-image>
+          <a-image class="abl" src="#ablB" width=".2" height=".2" rotation="-90 0 0" position="-.62 .03 .27"></a-image>
         </a-entity></a-entity>
         <a-entity position="0 .55 -.55" rotation="-58 0 0">
           <a-plane width="1.6" height=".78" color="${S.color}" material="shader:flat"></a-plane>
@@ -482,7 +484,11 @@ function summary() {
       el("div", { class: "vs" },
         el("div", { class: "vcard" }, el("img", { src: IMG("items/dough-bread"), alt: "عجين وخبز", style: "width:100%;border-radius:12px" }), el("p", {}, "✅ مفيد: عند خبز العجين تتكوّن مواد جديدة تعطي الخبز لونه ورائحته.")),
         el("div", { class: "vcard" }, el("img", { src: IMG("lab/final2"), alt: "سلسلة صدئة", style: "width:100%;border-radius:12px" }), el("p", {}, "⚠️ مشكلة: صدأ الحديد مادة جديدة تُضعف الحديد مع الوقت."))),
-      el("p", {}, "هل تستطيع التفكير في مثال آخر من بيتك؟ ناقشه مع معلمك.")),
+      el("p", {}, "هل تستطيع التفكير في مثال آخر من بيتك؟ ناقشه مع معلمك."),
+      el("h3", {}, "🔄 جولة 360° في المختبر"),
+      el("p", {}, "اسحب الصورة بإصبعك لتدور في المختبر. ابحث عن: الورق والرماد، والفقاعات والرغوة، والملوّن والكرملة، والخبز والسلسلة الصدئة. في أيها تكوّنت مادة جديدة؟"),
+      el("div", { class: "pano" }, el("iframe", { src: "https://momento360.com/e/u/d8f39b1e399c4af59315d911e2e348a8?display-plan=false&size=medium", title: "جولة 360 في مختبر التحوّلات", loading: "lazy", allow: "fullscreen; gyroscope; accelerometer", allowfullscreen: "" })),
+      el("a", { class: "btn small ghost", href: "https://momento360.com/e/u/d8f39b1e399c4af59315d911e2e348a8", target: "_blank", rel: "noopener" }, "افتح الجولة بملء الشاشة ↗")),
     el("div", { class: "row", style: "justify-content:center;margin-top:14px" }, el("button", { class: "btn bigbtn", "data-next": "", onclick: () => { prog.summary = true; save(); challengeIntro(); } }, "إلى التحدي النهائي 🏆 ←"))));
   R.say("تذكّر: العلامة ليست دليلًا وحدها!", "present");
 }
