@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بطاقة دخول المختبر – الاختبار التشخيصي</title>
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.stem{font-family:Cairo;font-weight:700;font-size:24px;line-height:1.6;margin:8px 0 0}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:8px}
+.score{font-family:Cairo;font-weight:900;font-size:64px;line-height:1;color:var(--navy)}
+.review .q{border-top:1px solid var(--line);padding:16px 0}
+.review .q:first-child{border-top:0}
+.review .opt{cursor:default;padding:10px 12px}
+.prio{display:grid;gap:8px;margin-top:10px}
+.prio div{background:rgba(255,255,255,.16);border-radius:14px;padding:8px 14px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">مختبر الأسرار<small>بطاقة دخول المختبر</small></div>
+  <div class="spacer"></div>
+  <a class="toplink" id="bookLink" href="#">↩ إلى الكتاب</a>
+</header>
+
+<main class="wrap">
+  <!-- البداية -->
+  <section id="start" class="card hero">
+    <div>
+      <span class="pill">الاختبار التشخيصي</span>
+      <h1 style="margin:.3em 0 .2em;font-size:34px">بطاقة دخول المختبر</h1>
+      <p>أهلًا بك! أمامك <b>20 سؤالًا</b> عن الأشياء التي تعلمتها من قبل. اختر إجابة واحدة لكل سؤال. الدرجة من <b>100</b>، ولديك نحو 12 دقيقة.</p>
+      <p>لا تقلق إن لم تعرف الإجابة؛ ستساعدنا إجاباتك على اختيار رحلة تناسبك. يمكنك الرجوع إلى أي سؤال قبل التسليم، ثم اضغط <b>تسليم</b> عندما تنتهي.</p>
+      <label class="muted" for="code">رمزك (اختياري، دون اسم): </label>
+      <input id="code" maxlength="8" inputmode="text" style="font:inherit;border:2px solid var(--line);border-radius:12px;padding:6px 12px;width:140px">
+      <div class="row" style="margin-top:16px">
+        <button class="btn" id="go">ابدأ الاختبار ←</button>
+        <button class="listen" id="listenIntro" type="button">🔊 اسمع التعليمات</button>
+      </div>
+      <p class="notice" id="resume" hidden style="margin-top:14px">لديك محاولة لم تُسلَّم بعد على هذا الجهاز. <button class="btn small" id="cont">أكمل من حيث توقفت</button> <button class="btn small ghost" id="fresh">ابدأ من جديد</button></p>
+    </div>
+    <img src="../assets/img/rashid-wave.webp" alt="راشد يلوّح مرحّبًا">
+  </section>
+
+  <!-- الأسئلة -->
+  <section id="quiz" hidden>
+    <div class="card">
+      <div class="qhead">
+        <span class="pill" id="qnum">السؤال 1 من 20</span>
+        <button class="listen" id="listenQ" type="button">🔊 اسمع السؤال</button>
+      </div>
+      <div class="progress" aria-hidden="true"><i id="bar" style="width:0"></i></div>
+      <p class="stem" id="stem"></p>
+      <div class="opts" id="opts" role="radiogroup" aria-labelledby="stem"></div>
+      <div class="nav">
+        <button class="btn ghost" id="prev">→ السابق</button>
+        <button class="btn" id="next">التالي ←</button>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="row" style="justify-content:space-between">
+        <span class="muted" id="answeredTxt">أجبت عن 0 من 20</span>
+        <button class="btn gold" id="submit">تسليم الاختبار ✓</button>
+      </div>
+      <div class="dots" id="dots" aria-label="الانتقال إلى سؤال"></div>
+      <p class="notice" id="incomplete" hidden style="margin-top:12px"></p>
+    </div>
+  </section>
+
+  <!-- النتيجة -->
+  <section id="result" hidden>
+    <div class="card hero">
+      <div>
+        <span class="pill">نتيجتك</span>
+        <div class="row" style="align-items:baseline;margin-top:8px"><span class="score" id="score">0</span><span class="muted">من 100</span></div>
+        <p id="scoreTxt"></p>
+      </div>
+      <img src="../assets/img/rashid-cheer.webp" alt="راشد يحتفل">
+    </div>
+    <div id="routeBox" style="margin-top:16px"></div>
+    <div class="card review" style="margin-top:16px">
+      <h2 style="margin-top:0">راجع إجاباتك</h2>
+      <p class="muted">تظهر الإجابات الصحيحة الآن بعد التسليم، مع تفسير كل سؤال.</p>
+      <div id="review"></div>
+    </div>
+    <p class="foot"><button class="listen" id="newAttempt" type="button">محاولة جديدة على هذا الجهاز (للمعلم)</button></p>
+  </section>
+</main>
+
+<script src="../assets/config.js"></script>
+<script src="bank.js"></script>
+<script>
+const B = window.BANK, Q = B.questions, N = Q.length, L = "أبجد";
+const KEY = "diag-progress", LOG = "diag-log";
+let st = { cur: 0, ans: Array(N).fill(null), code: "" };
+const $ = id => document.getElementById(id);
+$("bookLink").href = SITE.bookUrl || "#";
+if (!SITE.bookUrl) $("bookLink").hidden = true;
+
+function routeOf(total) {            // قانون التوجيه
+  if (total < 25) return "explorer";
+  if (total <= 75) return "researcher";
+  return "investigator";
+}
+function groupStats(ans) {           // نسبة الخطأ لكل مجموعة
+  const g = {};
+  Q.forEach((q, i) => { g[q.group] = g[q.group] || { n: 0, wrong: 0 }; g[q.group].n++; if (ans[i] !== q.correctIndex) g[q.group].wrong++; });
+  return Object.keys(g).map(k => ({ group: +k, n: g[k].n, wrong: g[k].wrong, ratio: g[k].wrong / g[k].n }))
+    .sort((a, b) => b.ratio - a.ratio || a.group - b.group);   // تعادل: ترتيب المجموعات
+}
+window.__diag = { routeOf, groupStats };   // للاختبار الوظيفي
+
+function save() { store.set(KEY, st); }
+function show(id) { ["start", "quiz", "result"].forEach(s => $(s).hidden = s !== id); window.scrollTo(0, 0); }
+
+function render() {
+  const q = Q[st.cur];
+  $("qnum").textContent = `السؤال ${st.cur + 1} من ${N}`;
+  $("bar").style.width = ((st.cur + 1) / N * 100) + "%";
+  $("stem").textContent = q.stem;
+  $("opts").innerHTML = "";
+  q.options.forEach((o, j) => {
+    const b = document.createElement("button");
+    b.className = "opt" + (st.ans[st.cur] === j ? " sel" : "");
+    b.setAttribute("role", "radio"); b.setAttribute("aria-checked", st.ans[st.cur] === j);
+    b.innerHTML = `<span class="k">${L[j]}</span><span></span>`; b.lastChild.textContent = o;
+    b.onclick = () => { st.ans[st.cur] = j; save(); render(); };
+    $("opts").appendChild(b);
+  });
+  $("prev").disabled = st.cur === 0;
+  $("next").textContent = st.cur === N - 1 ? "إلى التسليم ↓" : "التالي ←";
+  const done = st.ans.filter(a => a !== null).length;
+  $("answeredTxt").textContent = `أجبت عن ${done} من ${N}`;
+  $("dots").innerHTML = "";
+  st.ans.forEach((a, i) => {
+    const d = document.createElement("button");
+    d.className = "dot" + (a !== null ? " done" : "") + (i === st.cur ? " cur" : "");
+    d.textContent = i + 1; d.setAttribute("aria-label", `السؤال ${i + 1}${a !== null ? " (مُجاب)" : ""}`);
+    d.onclick = () => { st.cur = i; save(); render(); };
+    $("dots").appendChild(d);
+  });
+  $("incomplete").hidden = true;
+}
+
+function submit() {
+  const missing = st.ans.map((a, i) => a === null ? i + 1 : null).filter(Boolean);
+  if (missing.length) {               // لا درجة ولا مسار لمحاولة غير مكتملة
+    st.cur = missing[0] - 1; render();
+    $("incomplete").hidden = false;
+    $("incomplete").textContent = `بقيت أسئلة دون إجابة: ${missing.join("، ")}. أكمل الإجابة عنها ثم اضغط تسليم. لن تظهر الدرجة قبل اكتمال الإجابات.`;
+    return;
+  }
+  const correct = st.ans.filter((a, i) => a === Q[i].correctIndex).length;
+  const total = correct * B.weight;
+  const route = routeOf(total);
+  const groups = groupStats(st.ans);
+  const rec = { code: st.code || "-", date: new Date().toISOString(), total, route, groups, answers: st.ans.map(a => L[a]).join("") };
+  const log = store.get(LOG, []); log.push(rec); store.set(LOG, log);
+  store.set("diag-result", rec); store.del(KEY);
+  showResult(rec);
+}
+
+function showResult(rec) {
+  show("result");
+  $("score").textContent = rec.total;
+  const p = SITE.paths[rec.route];
+  $("scoreTxt").textContent = rec.total >= 80 ? "عمل رائع! أنت مستعد لتحديات أعمق." : rec.total >= 25 ? "بداية جيدة! سنقوّي معًا بعض الأدلة قبل اللغز الكبير." : "لا بأس، كل باحث يبدأ بخطوة. سنفتح معًا مفاتيح المختبر.";
+  let extra = "", href = p.url;
+  if (rec.route === "researcher") {
+    const order = rec.groups.map(g => g.group);
+    href += "?p=" + order.join(",");
+    extra = `<p style="margin:.6em 0 .2em">ستبدأ بالمحطتين اللتين تحتاجهما أكثر، ثم مراجعة سريعة للمحطتين الأخريين:</p><div class="prio">` +
+      rec.groups.map((g, i) => `<div>${i < 2 ? "⭐ محطة عميقة" : "↺ مراجعة سريعة"}: ${SITE.groups[g.group]}</div>`).join("") + `</div>`;
+  }
+  $("routeBox").innerHTML = `<div class="route r-${p.color}"><div>
+    <span class="pill" style="background:rgba(255,255,255,.2);color:#fff">رحلتك الخاصة</span>
+    <h2 style="margin:.3em 0 .2em;font-size:32px">${p.symbol} مسار ${p.name}</h2>
+    <p style="margin:0">في الكتاب: صفحة ${p.page}.</p>${extra}
+    <div class="row" style="margin-top:16px"><a class="btn" id="goPath" href="${href}">ابدأ رحلتي ←</a></div>
+    </div><img src="../assets/img/${p.img}.webp" alt=""></div>`;
+  const ans = rec.answers.split("").map(c => L.indexOf(c));
+  $("review").innerHTML = "";
+  Q.forEach((q, i) => {
+    const d = document.createElement("div"); d.className = "q";
+    const ok = ans[i] === q.correctIndex;
+    d.innerHTML = `<b>${i + 1}. </b><span></span><div class="opts"></div><div class="fb ${ok ? "ok" : "no"}"></div>`;
+    d.children[1].textContent = q.stem;
+    q.options.forEach((o, j) => {
+      const s = document.createElement("div");
+      s.className = "opt" + (j === q.correctIndex ? " right" : (j === ans[i] ? " wrong" : ""));
+      s.innerHTML = `<span class="k">${L[j]}</span><span></span>`; s.lastChild.textContent = o + (j === ans[i] ? "  ← إجابتك" : "");
+      d.querySelector(".opts").appendChild(s);
+    });
+    d.querySelector(".fb").textContent = (q.feedbackByOption && q.feedbackByOption[ans[i]]) || (ok ? q.feedbackCorrect : q.feedbackWrong);
+    $("review").appendChild(d);
+  });
+}
+
+// الأحداث
+$("go").onclick = () => { st = { cur: 0, ans: Array(N).fill(null), code: $("code").value.trim() }; save(); show("quiz"); render(); };
+$("prev").onclick = () => { if (st.cur > 0) { st.cur--; save(); render(); } };
+$("next").onclick = () => { if (st.cur < N - 1) { st.cur++; save(); render(); } else $("submit").scrollIntoView({ behavior: "smooth" }); };
+$("submit").onclick = submit;
+$("listenQ").onclick = () => { const q = Q[st.cur]; if (!speakAr(q.stem + "، " + q.options.map((o, j) => L[j] + "، " + o).join("، "))) $("listenQ").textContent = "الصوت غير متاح في هذا الجهاز"; };
+$("listenIntro").onclick = () => speakAr(document.querySelector("#start p").textContent);
+$("newAttempt").onclick = () => { store.del("diag-result"); store.del(KEY); location.reload(); };
+const saved = store.get(KEY, null), done = store.get("diag-result", null);
+if (done) showResult(done);
+else if (saved && saved.ans && saved.ans.some(a => a !== null)) {
+  $("resume").hidden = false;
+  $("cont").onclick = () => { st = saved; show("quiz"); render(); };
+  $("fresh").onclick = () => { store.del(KEY); $("resume").hidden = true; };
+}
+</script>
+</body>
+</html>
