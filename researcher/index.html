@@ -149,7 +149,14 @@ function start() {
     el("div", { class: "choice2" },
       el("button", { class: "btn", onclick: () => enterAR() }, "📷 ابدأ بالواقع المعزز", el("small", {}, "وجّه الكاميرا إلى البطاقة")),
       el("button", { class: "btn ghost", onclick: () => enter2D() }, "🖼️ بديل دون كاميرا", el("small", {}, "المشاهد والمهام نفسها بالصور"))),
-    prog.done.length === 4 ? el("div", { class: "row", style: "margin-top:12px" }, el("button", { class: "btn gold", onclick: assess }, "إلى اختبار عدسة الأدلة ←")) : ""));
+    prog.done.length === 4 ? el("div", { class: "row", style: "margin-top:12px" }, el("button", { class: "btn gold", onclick: assess }, "إلى اختبار عدسة الأدلة ←")) : "",
+    pathGuide({
+      rows: [["مقارنة الخواص قبل التغير وبعده", "أن أقارن بين خواص المادة قبل التغير وبعده."], ["تحولات حالة المادة", "أن أحدد نوع تحول حالة المادة في موقف معطى."], ["بقاء نوع المادة بعد التغير الفيزيائي", "أن أستدل على بقاء نوع المادة من الملاحظات."], ["بقاء المادة المذابة", "أن أستدل على بقاء الملح المذاب من نتائج التبخر."]],
+      strategy: "الاستقصاء الموجّه: توقّع، ثم لاحظ، ثم قارن وصنّف، ثم استنتج واختر الدليل.",
+      tech: "واقع معزز على الويب: مجسمات ثلاثية الأبعاد وصور «قبل وبعد» تظهر فوق بطاقة المحطة المطبوعة، مع بديل دون كاميرا.",
+      student: "يتوقع قبل المشاهدة، ويتتبع المجسم ويحرّك البطاقة، ويقارن ويصنّف، ويختار الدليل.",
+      teacher: "يهيئ البطاقات والأجهزة، ويوجّه بأسئلة مفتوحة: «ما الفرق؟ ما الدليل؟»، ويشخّص سلوك المقارنة دون إعطاء الإجابة."
+    })));
   R.say("أهلًا أيها الباحث! جهّز البطاقات، ولنبحث عن الأدلة.", "wave");
 }
 
@@ -164,7 +171,7 @@ async function enterAR() {
   } catch (e) { return camDenied(); }
   try {
     await loadScript("../assets/vendor/aframe-v1.4.2.min.js");
-    await loadScript("../assets/vendor/aframe-ar.js");
+    await loadScript("../assets/vendor/mindar-image-aframe.prod.js");
   } catch (e) { return camDenied("تعذّر تحميل مكتبة الواقع المعزز. تأكد من الاتصال بالإنترنت."); }
   MODE = "ar"; buildScene();
   document.body.classList.add("ar"); document.documentElement.classList.add("ar"); app.hidden = true; hud.hidden = false;
@@ -186,45 +193,41 @@ function buildScene() {
   const grains = Array.from({ length: 10 }, (_, i) => `<a-box class="grain" width=".05" height=".05" depth=".05" color="#ffffff" position="${(Math.cos(i * 2.4) * .16).toFixed(2)} 0.62 ${(Math.sin(i * 2.4) * .16).toFixed(2)}"></a-box>`).join("");
   const crystals = Array.from({ length: 8 }, (_, i) => `<a-box class="crystal" width=".07" height=".07" depth=".07" color="#f4fbff" scale="0 0 0" rotation="45 45 0" position="${(Math.cos(i * .8) * .17).toFixed(2)} 0.08 ${(Math.sin(i * .8) * .17).toFixed(2)}"></a-box>`).join("");
   const cubes = [[-.12, -.1], [.12, -.08], [0, .12], [.15, .14]].map(([x, z]) => `<a-box class="cube" width=".17" height=".17" depth=".17" color="#dff6ff" opacity=".9" position="${x} .2 ${z}"></a-box>`).join("");
-  const html = `
-  <a-scene embedded vr-mode-ui="enabled:false" renderer="logarithmicDepthBuffer:true;alpha:true" loading-screen="enabled:false"
-    arjs="sourceType:webcam;debugUIEnabled:false;detectionMode:mono;patternRatio:0.5;cameraParametersUrl:../assets/vendor/data/camera_para.dat">
+  const MODELS = {
+    1: `<a-box id="clayBox" width=".55" height=".55" depth=".55" position="0 .3 0" color="#d63a2f"></a-box><a-sphere id="clayBall" radius=".34" position="0 .34 0" color="#d63a2f" scale="0 0 0"></a-sphere>`,
+    2: `<a-cylinder radius=".5" height=".28" position="0 .14 0" color="#e8f1f5" opacity=".45" open-ended="true" side="double"></a-cylinder><a-cylinder id="water2" radius=".47" height=".2" position="0 .02 0" color="#8ecae6" opacity=".85" scale="1 .1 1"></a-cylinder><a-entity id="cubes">${cubes}</a-entity>`,
+    3: `<a-cylinder id="wireS" radius=".035" height="1" rotation="0 0 90" position="0 .25 0" color="#e0904f" metalness=".7" roughness=".3"></a-cylinder><a-torus id="wireB" radius=".32" radius-tubular=".035" arc="200" rotation="0 0 -10" position="0 .2 0" color="#e0904f" metalness=".7" roughness=".3" scale="0 0 0"></a-torus>`,
+    4: `<a-cylinder radius=".3" height=".75" position="0 .375 0" color="#d6ecf6" opacity=".3" open-ended="true" side="double"></a-cylinder><a-cylinder id="water4" radius=".28" height=".55" position="0 .285 0" color="#a9d6ea" opacity=".75"></a-cylinder><a-entity id="grains">${grains}</a-entity><a-entity id="crystals">${crystals}</a-entity>`
+  };
+  const COL = { 1: "#E88B35", 2: "#238DB8", 3: "#32966B", 4: "#8E5BB8" };
+  const targets = [1, 2, 3, 4].map(n => { const S = ST[n];
+    const imgs = [["pb", S.b, 1], S.mid ? ["pm", S.mid, 0] : null, ["pa", S.a, 0]].filter(Boolean)
+      .map(([id, src, op]) => `<a-image id="${id}${n}" src="${IMG(src)}" width=".98" height=".66" position="0 0 ${id === "pb" ? .004 : id === "pm" ? .006 : .008}" material="transparent:true;opacity:${op};shader:flat"></a-image>`).join("");
+    return `<a-entity mindar-image-target="targetIndex: ${n - 1}" id="mk${n}">
+      <a-entity rotation="90 0 0" position="0 -.3 0" scale=".8 .8 .8">
+        <a-cylinder radius=".5" height=".05" position="0 .025 .05" color="#a8754a" roughness=".9"></a-cylinder>
+        <a-entity class="spin" position="0 0 .05" scale=".62 .62 .62" animation="property: rotation; to: 0 360 0; loop: true; dur: 16000; easing: linear">${MODELS[n]}</a-entity>
+        <a-entity position="0 .45 -.5" rotation="-58 0 0">
+          <a-plane width="1.1" height=".78" color="${COL[n]}" material="shader:flat"></a-plane>
+          <a-plane width="1.02" height=".7" position="0 0 .002" color="#ffffff" material="shader:flat"></a-plane>
+          ${imgs}
+          <a-image id="lbl${n}" width=".62" height=".19" position="0 .5 .01" material="transparent:true;shader:flat"></a-image>
+        </a-entity>
+      </a-entity>
+    </a-entity>`; }).join("");
+  const html = `<div id="arwrap" style="position:fixed;inset:0;overflow:hidden;z-index:0">
+  <a-scene mindar-image="imageTargetSrc: ../markers/targets.mind; maxTrack: 1; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.0001; filterBeta: 0.001"
+    color-space="sRGB" renderer="colorManagement: true; alpha: true" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false" loading-screen="enabled:false" embedded>
     <a-entity light="type:ambient;intensity:1.1"></a-entity>
-    <a-entity light="type:directional;intensity:.7" position="1 2 1"></a-entity>
-    <a-marker id="mk1" type="pattern" url="../markers/m1.patt" smooth="true" smoothCount="5">
-      <a-cylinder radius=".6" height=".05" position="0 .025 0" color="#a8754a" roughness=".9"></a-cylinder><a-image id="lbl1" width="1" height=".31" position="0 .07 .82" rotation="-70 0 0" transparent="true"></a-image>
-      <a-entity class="spin" animation="property: rotation; to: 0 360 0; loop: true; dur: 16000; easing: linear">
-      <a-box id="clayBox" width=".55" height=".55" depth=".55" position="0 .3 0" color="#d63a2f"></a-box>
-      <a-sphere id="clayBall" radius=".34" position="0 .34 0" color="#d63a2f" scale="0 0 0"></a-sphere>
-    </a-entity></a-marker>
-    <a-marker id="mk2" type="pattern" url="../markers/m2.patt" smooth="true" smoothCount="5">
-      <a-cylinder radius=".6" height=".05" position="0 .025 0" color="#a8754a" roughness=".9"></a-cylinder><a-image id="lbl2" width="1" height=".31" position="0 .07 .82" rotation="-70 0 0" transparent="true"></a-image>
-      <a-entity class="spin" animation="property: rotation; to: 0 360 0; loop: true; dur: 16000; easing: linear">
-      <a-cylinder radius=".5" height=".28" position="0 .14 0" color="#e8f1f5" opacity=".45" open-ended="true" side="double"></a-cylinder>
-      <a-cylinder id="water2" radius=".47" height=".2" position="0 .02 0" color="#8ecae6" opacity=".85" scale="1 .1 1"></a-cylinder>
-      <a-entity id="cubes">${cubes}</a-entity>
-    </a-entity></a-marker>
-    <a-marker id="mk3" type="pattern" url="../markers/m3.patt" smooth="true" smoothCount="5">
-      <a-cylinder radius=".6" height=".05" position="0 .025 0" color="#a8754a" roughness=".9"></a-cylinder><a-image id="lbl3" width="1" height=".31" position="0 .07 .82" rotation="-70 0 0" transparent="true"></a-image>
-      <a-entity class="spin" animation="property: rotation; to: 0 360 0; loop: true; dur: 16000; easing: linear">
-      <a-cylinder id="wireS" radius=".035" height="1" rotation="0 0 90" position="0 .25 0" color="#e0904f" metalness=".7" roughness=".3"></a-cylinder>
-      <a-torus id="wireB" radius=".32" radius-tubular=".035" arc="200" rotation="0 0 -10" position="0 .2 0" color="#e0904f" metalness=".7" roughness=".3" scale="0 0 0"></a-torus>
-    </a-entity></a-marker>
-    <a-marker id="mk4" type="pattern" url="../markers/m4.patt" smooth="true" smoothCount="5">
-      <a-cylinder radius=".6" height=".05" position="0 .025 0" color="#a8754a" roughness=".9"></a-cylinder><a-image id="lbl4" width="1" height=".31" position="0 .07 .82" rotation="-70 0 0" transparent="true"></a-image>
-      <a-entity class="spin" animation="property: rotation; to: 0 360 0; loop: true; dur: 16000; easing: linear">
-      <a-cylinder radius=".3" height=".75" position="0 .375 0" color="#d6ecf6" opacity=".3" open-ended="true" side="double"></a-cylinder>
-      <a-cylinder id="water4" radius=".28" height=".55" position="0 .285 0" color="#a9d6ea" opacity=".75"></a-cylinder>
-      <a-entity id="grains">${grains}</a-entity>
-      <a-entity id="crystals">${crystals}</a-entity>
-    </a-entity></a-marker>
-    <a-entity camera></a-entity>
-  </a-scene>`;
+    <a-entity light="type:directional;intensity:.7" position="0 1 2"></a-entity>
+    <a-camera position="0 0 0" look-controls="enabled: false" cursor="rayOrigin: mouse"></a-camera>
+    ${targets}
+  </a-scene></div>`;
   document.body.insertAdjacentHTML("beforeend", html);
   [1, 2, 3, 4].forEach(n => {
     const m = document.getElementById("mk" + n);
-    m.addEventListener("markerFound", () => { found[n] = true; status(); });
-    m.addEventListener("markerLost", () => { found[n] = false; status(); });
+    m.addEventListener("targetFound", () => { found[n] = true; status(); });
+    m.addEventListener("targetLost", () => { found[n] = false; status(); });
   });
 }
 const $q = s => document.querySelector(s), $all = s => [...document.querySelectorAll(s)];
@@ -260,7 +263,7 @@ const AR = {
 function status() {
   const s = document.getElementById("st"); if (!s || !cur) return;
   const on = !!found[cur]; s.querySelector(".dotst").classList.toggle("on", on);
-  s.querySelector("span:last-child").textContent = on ? "البطاقة ظاهرة: حرّك البطاقة ولاحظ المجسم يتبعها" : `وجّه الكاميرا إلى بطاقة رقم ${cur}`;
+  s.querySelector("span:last-child").textContent = on ? "وجدنا البطاقة! حرّك البطاقة ولاحظ المجسم يتبعها" : `وجّه الكاميرا إلى بطاقة المحطة رقم ${cur} كلها`;
 }
 
 /* ===== المحطة ===== */
@@ -276,7 +279,7 @@ function openStation(n) {
       MODE === "2d" ? el("span", { class: "badge2d" }, "بديل دون كاميرا") : ""),
     el("div", { class: "smap" }, ORDER.map(k => el("span", { class: (DEEP.includes(k) ? "deep " : "") + (k === n ? "cur" : prog.done.includes(k) ? "done" : "") }, el("b", {}, ST[k].icon), prog.done.includes(k) && k !== n ? "✓ " + ST[k].name.replace("محطة ", "") : ST[k].name.replace("محطة ", "")))),
     el("h2", { style: "margin:.2em 0" }, `${S.icon} ${S.name}: ${S.obj}`));
-  if (MODE === "ar") { box.prepend(el("div", { class: "sheetbar" }, el("button", { "aria-label": "تصغير اللوحة أو تكبيرها", onclick: () => sheet.classList.toggle("min") }))); box.append(el("div", { class: "aim" }, el("img", { src: "../markers/" + S.marker + ".png", alt: "البطاقة " + n }), el("div", { class: "status", id: "st" }, el("i", { class: "dotst" }), el("span", {}, "")))); }
+  if (MODE === "ar") { box.prepend(el("div", { class: "sheetbar" }, el("button", { "aria-label": "تصغير اللوحة أو تكبيرها", onclick: () => sheet.classList.toggle("min") }))); box.append(el("div", { class: "aim" }, el("img", { src: "../markers/card" + n + "-thumb.webp", alt: "بطاقة المحطة " + n, style: "image-rendering:auto;width:44px;height:62px;object-fit:cover" }), el("div", { class: "status", id: "st" }, el("i", { class: "dotst" }), el("span", {}, "")))); }
   const stage = MODE === "2d" ? el("div", { class: "stage2d" }, el("img", { src: IMG(S.b), alt: S.bTxt }), S.mid ? el("img", { src: IMG(S.mid), alt: S.midTxt, style: "opacity:0" }) : "", el("img", { src: IMG(S.a), alt: S.aTxt, style: "opacity:0" })) : null;
   let slider = null;
   if (stage) { box.append(stage);
@@ -288,7 +291,8 @@ function openStation(n) {
   box.append(cap, work);
   status();
   const show = state => {
-    if (MODE === "ar") { (AR[n][state] || AR[n].after)(); setLabel(n, state); if (state !== "before") sparkle(n); }
+    if (MODE === "ar") { (AR[n][state] || AR[n].after)(); setLabel(n, state); if (state !== "before") sparkle(n);
+      ["pb", "pm", "pa"].forEach(id => { const e = document.getElementById(id + n); if (e) e.setAttribute("animation__op", { property: "material.opacity", to: (id === "pb" && state === "before") || (id === "pm" && state === "mid") || (id === "pa" && state === "after") ? 1 : 0, dur: 700 }); }); }
     if (stage) { const imgs = stage.querySelectorAll("img"); imgs.forEach((im, i) => { im.style.opacity = 0; im.style.clipPath = ""; }); if (slider) slider.value = state === "before" ? 0 : 100;
       const idx = state === "before" ? 0 : state === "mid" ? 1 : imgs.length - 1; imgs[idx].style.opacity = 1; }
     cap.textContent = state === "before" ? S.bTxt : state === "mid" ? S.midTxt : S.aTxt;
@@ -357,7 +361,7 @@ function finishStation(n, first, deep) {
   R.say(nx ? `ممتاز! جهّز بطاقة رقم ${nx}.` : "رائع! أنهيت كل المحطات.", "thumbs");
 }
 function stationsDone() {
-  if (MODE === "ar") { const sc = document.querySelector("a-scene"); try { const v = document.querySelector("video"); v && v.srcObject && v.srcObject.getTracks().forEach(t => t.stop()); } catch (e) {} sc && sc.remove(); $all("video").forEach(v => v.remove()); sceneReady = false; }
+  if (MODE === "ar") { try { document.querySelector("a-scene").systems["mindar-image-system"].stop(); } catch (e) {} const sc = document.getElementById("arwrap") || document.querySelector("a-scene"); try { const v = document.querySelector("video"); v && v.srcObject && v.srcObject.getTracks().forEach(t => t.stop()); } catch (e) {} sc && sc.remove(); $all("video").forEach(v => v.remove()); sceneReady = false; }
   document.body.classList.remove("ar"); document.documentElement.classList.remove("ar"); document.body.removeAttribute("style"); hud.hidden = true; app.hidden = false; app.innerHTML = "";
   app.append(el("section", { class: "panel", style: "text-align:center" },
     el("h1", { style: "font-size:32px" }, "أنهيت عدسة الأدلة! 🔎"),
