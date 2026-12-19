@@ -30,7 +30,12 @@ html.ar #hud,html.ar .topbar,html.ar .rashid{direction:rtl}
 .sheetbar{display:flex;justify-content:center;margin:-4px 0 6px}
 .sheetbar button{background:var(--researcher);color:#fff;border:0;border-radius:20px;padding:6px 18px;font:800 14px Cairo;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.2)}
 #hud .sheet.min{max-height:none;overflow:visible;padding:8px 12px}
-#hud .sheet.min > *:not(.sheetbar):not(.minline){display:none!important}
+#hud .sheet.min > *:not(.sheetbar):not(.minline):not(.grab){display:none!important}
+.grab{display:flex;justify-content:center;padding:6px 0 10px;margin:-6px -14px 0;cursor:ns-resize;touch-action:none}
+.grab i{width:70px;height:7px;border-radius:6px;background:#bfb39b}
+#hud .sheet.min > .grab{display:flex!important}
+#hud .sheet.dragging{transition:none!important}
+#hud .sheet{transition:max-height .25s}
 .minline{display:none;align-items:center;gap:8px;font:800 14px Cairo}
 #hud .sheet.min .minline{display:flex}
 #hud .sheet.min .sheetbar{margin:0 0 6px}
@@ -41,7 +46,7 @@ html.ar #hud,html.ar .topbar,html.ar .rashid{direction:rtl}
 #arhint span{display:inline-block;background:rgba(0,0,0,.55);color:#fff;border-radius:14px;padding:4px 12px;font:700 13px Tajawal}
 body.ar::before{display:none}
 body.ar .topbar{position:fixed;top:0;left:0;right:0;z-index:30}
-#hud{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px;pointer-events:none}
+#hud{position:fixed;left:0;right:0;bottom:0;z-index:33;padding:10px;pointer-events:none}
 #hud .sheet{pointer-events:auto;max-width:720px;margin:0 auto;background:rgba(247,243,233,.95);border-radius:22px;box-shadow:0 -6px 30px rgba(0,0,0,.35);padding:10px 14px;max-height:40vh;overflow:auto}
 body.ar .rashid{display:none!important}
 body.ar .smap{display:none}
@@ -187,7 +192,7 @@ async function enterAR() {
     await loadScript("../assets/vendor/aframe-v1.4.2.min.js");
     await loadScript("../assets/vendor/mindar-image-aframe.prod.js");
   } catch (e) { return camDenied("تعذّر تحميل مكتبة الواقع المعزز. تأكد من الاتصال بالإنترنت."); }
-  MODE = "ar"; buildScene(); initARControls();
+  MODE = "ar"; buildScene(); initARControls(); initGrab();
   document.body.classList.add("ar"); document.documentElement.classList.add("ar"); app.hidden = true; hud.hidden = false;
   openStation(nextStation());
 }
@@ -274,9 +279,23 @@ const AR = {
        mid() { $all(".grain").forEach(g => anim(g, "scale", "0 0 0", 1500)); },
        after() { $all(".grain").forEach(g => anim(g, "scale", "0 0 0")); anim($q("#water4"), "scale", "1 .05 1", 2500); setTimeout(() => $all(".crystal").forEach(c => anim(c, "scale", "1 1 1", 1200)), 1800); } }
 };
+function sheetSize(mode) {
+  sheet.style.maxHeight = mode === "full" ? "calc(100vh - 96px)" : mode === "mid" ? "42vh" : ""; sheet.style.height = mode === "full" ? "calc(100vh - 96px)" : mode === "mid" ? "42vh" : "";
+  toggleSheet(mode === "min");
+}
+function initGrab() {
+  let y0 = 0, h0 = 0, on = false;
+  document.addEventListener("pointerdown", e => { const g = e.target.closest && e.target.closest("#grab"); if (!g) return;
+    on = true; y0 = e.clientY; h0 = sheet.getBoundingClientRect().height; sheet.classList.add("dragging"); sheet.classList.remove("min"); g.setPointerCapture(e.pointerId); });
+  document.addEventListener("pointermove", e => { if (!on) return; const h = Math.max(70, Math.min(innerHeight - 96, h0 + (y0 - e.clientY))); sheet.style.maxHeight = h + "px"; sheet.style.height = h + "px"; });
+  const end = e => { if (!on) return; on = false; sheet.classList.remove("dragging"); const h = sheet.getBoundingClientRect().height;
+    if (Math.abs(e.clientY - y0) < 6) { sheetSize(sheet.classList.contains("min") ? "mid" : (h > innerHeight * .6 ? "mid" : "full")); return; }
+    sheetSize(h < 140 ? "min" : h > innerHeight * .6 ? "full" : "mid"); };
+  document.addEventListener("pointerup", end); document.addEventListener("pointercancel", end);
+}
 function toggleSheet(force) {
   const min = typeof force === "boolean" ? force : !sheet.classList.contains("min");
-  sheet.classList.toggle("min", min);
+  sheet.classList.toggle("min", min); if (min) { sheet.style.maxHeight = ""; sheet.style.height = ""; } else if (!sheet.style.height) { sheet.style.maxHeight = "42vh"; sheet.style.height = "42vh"; }
   const t = document.getElementById("sheetTog"); if (t) t.textContent = min ? "⬆ أظهر المهمة" : "⬇ أخفِ اللوحة لترى الكاميرا كاملة";
   const h = document.getElementById("cH"); if (h) h.textContent = min ? "⬆ أظهر المهمة" : "⬇ أخفِ اللوحة";
 }
@@ -325,7 +344,7 @@ function openStation(n) {
       MODE === "2d" ? el("span", { class: "badge2d" }, "بديل دون كاميرا") : ""),
     el("div", { class: "smap" }, ORDER.map(k => el("span", { class: (DEEP.includes(k) ? "deep " : "") + (k === n ? "cur" : prog.done.includes(k) ? "done" : "") }, el("b", {}, ST[k].icon), prog.done.includes(k) && k !== n ? "✓ " + ST[k].name.replace("محطة ", "") : ST[k].name.replace("محطة ", "")))),
     el("h2", { style: "margin:.2em 0" }, `${S.icon} ${S.name}: ${S.obj}`));
-  if (MODE === "ar") { sheet.classList.remove("min"); box.prepend(el("div", { class: "sheetbar" }, el("button", { id: "sheetTog", onclick: toggleSheet }, "⬇ أخفِ اللوحة لترى الكاميرا كاملة")), el("div", { class: "minline" }, el("span", {}, `${S.icon} ${S.name}`), el("span", { class: "muted", style: "margin-inline-start:auto" }, "المهمة مخفية"))); box.append(el("div", { class: "aim" }, el("img", { src: "../markers/card" + n + "-thumb.webp", alt: "بطاقة المحطة " + n, style: "image-rendering:auto;width:44px;height:62px;object-fit:cover" }), el("div", { class: "status", id: "st" }, el("i", { class: "dotst" }), el("span", {}, "")))); }
+  if (MODE === "ar") { sheet.classList.remove("min"); box.prepend(el("div", { class: "grab", id: "grab", title: "اسحب للأعلى أو للأسفل" }, el("i")), el("div", { class: "sheetbar" }, el("button", { id: "sheetTog", onclick: toggleSheet }, "⬇ أخفِ اللوحة لترى الكاميرا كاملة")), el("div", { class: "minline" }, el("span", {}, `${S.icon} ${S.name}`), el("span", { class: "muted", style: "margin-inline-start:auto" }, "المهمة مخفية"))); box.append(el("div", { class: "aim" }, el("img", { src: "../markers/card" + n + "-thumb.webp", alt: "بطاقة المحطة " + n, style: "image-rendering:auto;width:44px;height:62px;object-fit:cover" }), el("div", { class: "status", id: "st" }, el("i", { class: "dotst" }), el("span", {}, "")))); }
   const stage = MODE === "2d" ? el("div", { class: "stage2d" }, el("img", { src: IMG(S.b), alt: S.bTxt }), S.mid ? el("img", { src: IMG(S.mid), alt: S.midTxt, style: "opacity:0" }) : "", el("img", { src: IMG(S.a), alt: S.aTxt, style: "opacity:0" })) : null;
   let slider = null;
   if (stage) { box.append(stage);
