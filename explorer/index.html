@@ -97,7 +97,7 @@ function intro() {
     el("hr", { style: "border:0;border-top:2px dashed #e0d4bd;margin:16px 0" }),
     el("h3", { style: "margin:.2em 0" }, "شاهد كيف يفكّر راشد أولًا"), slide,
     el("div", { class: "row", style: "margin-top:16px" },
-      el("button", { class: "btn bigbtn", onclick: () => openKey(nextKey()) }, st.keys.length ? `أكمل: القفل ${nextKey()} ←` : "ابدأ فتح الأقفال ←")),
+      el("button", { class: "btn bigbtn", "data-next": "", onclick: () => openKey(nextKey()) }, st.keys.length ? `أكمل: القفل ${nextKey()} ←` : "ابدأ فتح الأقفال ←")),
     pathGuide({
       rows: [["خواص المواد: الملمس والشكل", "أن أقارن بين خواص مادتين وفق الملمس والشكل."], ["حالات المادة: صلب، سائل، غاز", "أن أصنّف المواد وفق حالاتها الثلاث."], ["تحول حالة الماء", "أن أحدد نوع تحول حالة الماء: تجمد أو انصهار."], ["التغير الفيزيائي وبقاء نوع المادة", "أن أميّز التغير الفيزيائي في ضوء بقاء نوع المادة."], ["المخاليط وبقاء الملح المذاب", "أن أستدل على بقاء الملح المذاب من نتائج التبخر."]],
       strategy: "التدرج في المسؤولية: مثال من راشد (أنا أفعل)، ثم ممارسة بالتلميح (نفعل معًا)، ثم ممارسة مستقلة (أنت تفعل).",
@@ -128,7 +128,7 @@ function openKey(k) {
     K.steps[s](body, first => {
       allFirst = allFirst && first;
       const last = s === K.steps.length - 1;
-      next.append(el("button", { class: "btn bigbtn", onclick: () => {
+      next.append(el("button", { class: "btn bigbtn", "data-next": "", onclick: () => {
         if (!last) { s++; run(); toTop(); return; }
         if (!st.keys.includes(k)) st.keys.push(k); st.first[k] = allFirst; save(); unlocked(k);
       } }, last ? "خذ المفتاح وافتح القفل 🗝️" : "التالي ←"));
@@ -144,7 +144,7 @@ function unlocked(k) {
     el("h2", { style: "font-size:32px" }, `فُتح القفل ${k}! 🔓`), chest(false),
     el("p", {}, "خُتمت صفحة جديدة في جواز الأدلة:"), passport(),
     el("div", { class: "row", style: "justify-content:center;margin-top:18px" },
-      el("button", { class: "btn bigbtn", onclick: () => openKey(nextKey()) }, nextKey() === 5 ? "افتح الصندوق ←" : `القفل ${nextKey()} ←`))));
+      el("button", { class: "btn bigbtn", "data-next": "", onclick: () => openKey(nextKey()) }, nextKey() === 5 ? "افتح الصندوق ←" : `القفل ${nextKey()} ←`))));
   R.say(["", "رائع! عرفت أن اللين والقاسي كلاهما صلب.", "ممتاز! ميّزت الحالات الثلاث وتحولات الماء.", "أحسنت! الشكل تغيّر والمادة بقيت.", "عظيم! الملح لم يختفِ."][k], "thumbs");
 }
 
@@ -300,7 +300,7 @@ function finale() {
   const open = () => { if (ch.classList.contains("open")) return; ch.classList.add("open"); G.sfx.win(); G.confetti();
     document.getElementById("fmsg").textContent = "داخل الصندوق: جواز أدلتك مختومًا بأربعة أختام!";
     document.getElementById("after").append(passport(), el("p", {}, "استعدت أسس الخواص والحالات والتغير الفيزيائي والمخاليط. اختبر نفسك الآن بخمسة أسئلة قصيرة."),
-      el("div", { class: "row", style: "justify-content:center" }, el("button", { class: "btn bigbtn", onclick: assess }, "ابدأ تقييم المسار ←"),
+      el("div", { class: "row", style: "justify-content:center" }, el("button", { class: "btn bigbtn", "data-next": "", onclick: assess }, "ابدأ تقييم المسار ←"),
         el("button", { class: "btn small ghost", onclick: () => { st.keys = []; save(); paintLocks(); intro(); } }, "أعد اللعب")));
     R.say("أنت مستكشف حقيقي!", "cheer"); };
   ch.onclick = open; ch.onkeydown = e => { if (e.key === "Enter") open(); };
