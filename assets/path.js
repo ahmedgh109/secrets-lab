@@ -104,3 +104,17 @@ function runAssessment(root, cfg) {
     result.innerHTML = ""; result.append(box); box.scrollIntoView({ behavior: "smooth" });
   };
 }
+
+/* دليل المسار: الفاقد التعليمي، الاستراتيجية، التقنية، دور المعلم والتلميذ */
+function pathGuide(g) {
+  const d = el("details", { class: "guide" });
+  d.append(el("summary", {}, "📘 دليل المسار: ماذا سأتعلم؟ وكيف؟"),
+    el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "ما سأتعلمه في هذا المسار"), el("th", {}, "الهدف"))),
+      el("tbody", {}, g.rows.map(r => el("tr", {}, el("td", {}, r[0]), el("td", {}, r[1]))))),
+    el("div", { class: "guide-grid" },
+      el("div", {}, el("b", {}, "الاستراتيجية"), g.strategy),
+      el("div", {}, el("b", {}, "التقنية"), g.tech),
+      el("div", {}, el("b", {}, "دور التلميذ"), g.student),
+      el("div", {}, el("b", {}, "دور المعلم"), g.teacher)));
+  return d;
+}
