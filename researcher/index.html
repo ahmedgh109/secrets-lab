@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>مسار الباحث – عدسة الأدلة</title>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/game.css">
+<style>
+:root{--accent:var(--researcher)}
+/* شاشات قبل الكاميرا */
+.order{display:grid;gap:10px;margin:12px 0}
+.order .st{display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;padding:10px 14px;border:3px solid #e8dfcd}
+.order .st.deep{border-color:var(--researcher)}
+.order .st .n{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:900 18px Cairo;background:#EAF4F9;color:var(--researcher)}
+.order .st.deep .n{background:var(--researcher);color:#fff}
+.order .st .tag{margin-inline-start:auto;font:800 13px Cairo;color:#6b7a86}
+.order .st.done{opacity:.55}
+.order .st.done .tag::after{content:" ✓"}
+.choice2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.choice2 .btn{width:100%;flex-direction:column;padding:16px;font-size:19px}
+.choice2 small{font:600 13px Tajawal;opacity:.9}
+@media(max-width:600px){.choice2{grid-template-columns:1fr}}
+/* وضع الكاميرا */
+html.ar,body.ar{background:transparent!important}
+html.ar{overflow:hidden;direction:ltr}
+html.ar body{direction:ltr}
+html.ar #hud,html.ar .topbar,html.ar .rashid{direction:rtl}
+#hud .sheet.min{max-height:64px;overflow:hidden}
+.sheetbar{display:flex;justify-content:center;margin:-6px 0 4px}.sheetbar button{background:#e3d8c4;border:0;border-radius:10px;width:60px;height:8px;cursor:pointer}
+body.ar::before{display:none}
+body.ar .topbar{position:fixed;top:0;left:0;right:0;z-index:30}
+#hud{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px;pointer-events:none}
+#hud .sheet{pointer-events:auto;max-width:720px;margin:0 auto;background:rgba(247,243,233,.95);border-radius:22px;box-shadow:0 -6px 30px rgba(0,0,0,.35);padding:12px 16px;max-height:46vh;overflow:auto;transition:max-height .3s}
+body.ar .rashid{display:none}
+body.ar #sheet h2{font-size:19px;margin:.1em 0}body.ar #sheet h3{font-size:17px;margin:.3em 0}body.ar #sheet .note{font-size:14px}body.ar .ecard{padding:8px 12px;font-size:15px}body.ar .slot{min-height:48px}
+.status{display:flex;align-items:center;gap:8px;font:800 15px Cairo}
+.dotst{width:12px;height:12px;border-radius:50%;background:#c2493d;box-shadow:0 0 0 4px rgba(194,73,61,.2)}
+.dotst.on{background:#2e8b57;box-shadow:0 0 0 4px rgba(46,139,87,.25)}
+.ctrls{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.ctrls .btn{padding:10px 16px;font-size:16px}
+.ctrls .btn.on{outline:3px solid var(--gold)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.cmp div{border-radius:14px;padding:8px 12px;background:#fff}
+.cmp b{display:block;font-family:Cairo}
+.cmp .ch{border-inline-start:6px solid var(--explorer)} .cmp .st2{border-inline-start:6px solid var(--ok)}
+.props{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.props span{background:#fff;border-radius:10px;padding:6px;text-align:center;font:700 14px Cairo}
+/* بديل دون كاميرا */
+.stage2d{position:relative;width:min(100%,420px);height:240px;margin:8px auto;border-radius:18px;overflow:hidden;background:#fff;border:3px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.15)}
+.stage2d img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .7s}
+.badge2d{display:inline-block;background:#FFF6E2;border:1px solid #F1D79A;border-radius:12px;padding:3px 10px;font:700 13px Cairo}
+.passcard{display:flex;gap:8px;justify-content:center;margin:8px 0}
+.passcard span{border:3px solid var(--researcher);color:var(--researcher);border-radius:12px;padding:4px 10px;font:900 14px Cairo;opacity:.25;transform:rotate(-6deg)}
+.passcard span.on{opacity:1;animation:stampin .45s}
+a-scene{position:fixed!important;inset:0}
+</style>
+</head>
+<body class="game">
+<header class="topbar">
+  <div class="brand">📋 مسار الباحث<small>عدسة الأدلة</small></div>
+  <div class="locks" id="stamps" aria-label="المحطات"></div>
+  <span id="mute"></span>
+</header>
+<main class="bench" id="app"></main>
+<div id="hud" hidden><div class="sheet" id="sheet"></div></div>
+
+<script src="../assets/config.js"></script>
+<script src="../assets/path.js"></script>
+<script src="../assets/game.js"></script>
+<script>
+const app = document.getElementById("app"), hud = document.getElementById("hud"), sheet = document.getElementById("sheet");
+const IMG = n => "../assets/img/items/" + n + ".webp";
+G.muteButton(document.getElementById("mute"));
+const R = G.rashid(document.body);
+
+/* ===== المحطات (المجموعة n ↔ المحطة n) ===== */
+const ST = {
+  1: { name: "محطة المقارنة", obj: "الصلصال", group: 1, marker: "m1", b: "clay-cube", a: "clay-ball", bTxt: "قبل: مكعب صلصال أحمر", aTxt: "بعد: كرة صلصال حمراء", btnA: "شكّل كرة",
+       predict: { prompt: "توقّع: إذا شكّلنا المكعب كرة، فماذا سيحدث؟", options: ["يتغير الشكل فقط", "يتغير اللون أيضًا", "يصبح مادة جديدة"] },
+       changed: "الشكل", stayed: "اللون ونوع المادة",
+       check: { prompt: "قارن قبل وبعد: ما الذي تغيّر؟ وما الذي بقي؟", options: ["تغيّر الشكل، وبقي اللون ونوع المادة", "تغيّر اللون والشكل معًا", "تغيّر نوع المادة"], correct: 0,
+         ok: "أحسنت! تغيير الشكل لا يفرض تغيير اللون أو النوع.", no: "قارن اللون والشكل قبل وبعد: ما الذي اختلف فعلًا؟" } },
+  2: { name: "محطة الحالات", obj: "الجليد والماء", group: 2, marker: "m2", b: "ice", a: "water-bowl", bTxt: "قبل: مكعبات جليد في وعاء", aTxt: "بعد التدفئة: ماء سائل", btnA: "دفّئ ثم برّد",
+       predict: { prompt: "توقّع: إذا دفّأنا الجليد ثم برّدناه، فماذا سيحدث؟", options: ["ينصهر ثم يتجمد", "يختفي الماء", "يصبح مادة جديدة"] },
+       changed: "الحالة: صلب ← سائل ← صلب", stayed: "نوع المادة: ماء",
+       check: { prompt: "ما اسم التحول الأول (التدفئة)؟ والثاني (التبريد)؟", options: ["انصهار ثم تجمد", "تجمد ثم انصهار", "تبخر ثم تكثف"], correct: 0,
+         ok: "صحيح! صلب إلى سائل انصهار، وسائل إلى صلب تجمد.", no: "اعتمد على اتجاه التحول: صلب إلى سائل، ثم العكس." } },
+  3: { name: "محطة بقاء المادة", obj: "السلك النحاسي", group: 3, marker: "m3", b: "wire-straight", a: "wire-bent", bTxt: "قبل: سلك نحاسي مستقيم", aTxt: "بعد: سلك منحنٍ", btnA: "اثنِ السلك",
+       predict: { prompt: "توقّع: إذا ثنينا السلك، فهل يبقى نحاسًا؟", options: ["نعم، يتغير شكله فقط", "لا، يصبح معدنًا آخر", "لا نستطيع أن نعرف أبدًا"] },
+       changed: "الشكل", stayed: "اللون النحاسي، اللمعان، توصيل الكهرباء",
+       props: ["لون نحاسي", "لامع", "يوصل الكهرباء"],
+       check: { prompt: "ما الدليل على بقاء النحاس بعد الثني؟", options: ["احتفظ بخواص النحاس في البيانات", "تغيّر شكل السلك", "صار طوله الظاهر أقصر"], correct: 0,
+         ok: "أحسنت! الخواص الباقية تدعم بقاء المادة.", no: "شكل السلك اختلف؛ اقرأ بيانات خواصه قبل وبعد." } },
+  4: { name: "محطة المذاب", obj: "المحلول الملحي", group: 4, marker: "m4", b: "salt-water", a: "dish-crystals", mid: "glass-clear", bTxt: "قبل: ملح وماء", midTxt: "ذاب الملح: محلول شفاف", aTxt: "بعد تبخر الماء: بلورات ملح", btnA: "ذوّب ثم بخّر",
+       predict: { prompt: "توقّع: بعد أن يذوب الملح ويتبخر الماء، ماذا سنجد؟", options: ["بلورات ملح", "لا شيء", "ماءً فقط"] },
+       changed: "ذاب الملح فلم نعد نراه، ثم تبخر الماء", stayed: "الملح: كان موجودًا طوال الوقت",
+       check: { prompt: "لماذا ظهرت البلورات في القاع؟", options: ["لأن الملح كان موجودًا مذابًا منذ البداية", "لأن الماء تحول إلى ملح", "لأن الهواء صنع الملح"], correct: 0,
+         ok: "صحيح! استعادة البلورات دليل على بقاء الملح.", no: "الشفافية لا تعني غياب الملح؛ قارن النتيجة بما وضعه راشد أولًا." } }
+};
+
+/* ===== ترتيب الأولوية من التشخيص ===== */
+function getOrder() {
+  const q = new URLSearchParams(location.search).get("p");
+  let o = q ? q.split(",").map(Number).filter(n => n >= 1 && n <= 4) : null;
+  if (!o || o.length !== 4) { const d = store.get("diag-result", null); if (d && d.groups) o = d.groups.map(g => g.group); }
+  if (!o || o.length !== 4) o = [1, 2, 3, 4];
+  return o;
+}
+const ORDER = getOrder(), DEEP = ORDER.slice(0, 2);
+const prog = store.get("researcher-progress", { done: [], first: {}, predict: {} });
+const save = () => store.set("researcher-progress", prog);
+let MODE = null, cur = null, sceneReady = false, found = {};
+
+function paintStamps() {
+  const s = document.getElementById("stamps"); s.innerHTML = "";
+  ORDER.forEach(n => s.append(el("span", { class: "lock" + (prog.done.includes(n) ? " open" : ""), title: ST[n].name }, prog.done.includes(n) ? "✓" : String(n))));
+}
+paintStamps();
+
+/* ===== شاشة البداية ===== */
+function start() {
+  hud.hidden = true; document.body.classList.remove("ar"); app.hidden = false; app.innerHTML = "";
+  const list = el("div", { class: "order" }, ORDER.map((n, i) => el("div", { class: "st" + (i < 2 ? " deep" : "") + (prog.done.includes(n) ? " done" : "") },
+    el("span", { class: "n" }, String(n)), el("div", {}, el("b", { style: "font-family:Cairo" }, ST[n].name), el("div", { class: "muted" }, ST[n].obj + " – بطاقة رقم " + n)),
+    el("span", { class: "tag" }, i < 2 ? "⭐ محطة عميقة" : "↺ مراجعة سريعة"))));
+  const fromDiag = !!new URLSearchParams(location.search).get("p") || !!store.get("diag-result", null);
+  app.append(el("section", { class: "panel" },
+    el("div", { class: "hero" },
+      el("div", {}, el("span", { class: "pill" }, "استقصاء موجّه بالواقع المعزز"),
+        el("h1", { style: "margin:.25em 0;font-size:32px" }, "عدسة الأدلة"),
+        el("p", {}, "ستزور أربع محطات. في كل محطة: تتوقّع، ثم تلاحظ ما قبل التغير وما بعده، ثم تقارن وتختار الدليل."),
+        el("p", { class: "muted" }, fromDiag ? "رتّبنا المحطات حسب نتيجة اختبارك: تبدأ بالمحطتين اللتين تحتاجهما أكثر." : "لم نجد نتيجة الاختبار التشخيصي على هذا الجهاز، فاستخدمنا الترتيب الأساسي.")),
+      el("img", { src: "../assets/img/rashid-think.webp", alt: "راشد يفكر" })),
+    el("h3", { style: "margin:.6em 0 0" }, "ترتيب محطاتك"), list,
+    el("div", { class: "notice" }, "تحتاج إلى بطاقات المحطات المطبوعة. ", el("a", { href: "../markers/researcher-cards.pdf", target: "_blank" }, "افتح بطاقات المحطات (PDF)"), ". لا تُحفظ أي صورة من الكاميرا."),
+    el("div", { class: "choice2" },
+      el("button", { class: "btn", onclick: () => enterAR() }, "📷 ابدأ بالواقع المعزز", el("small", {}, "وجّه الكاميرا إلى البطاقة")),
+      el("button", { class: "btn ghost", onclick: () => enter2D() }, "🖼️ بديل دون كاميرا", el("small", {}, "المشاهد والمهام نفسها بالصور"))),
+    prog.done.length === 4 ? el("div", { class: "row", style: "margin-top:12px" }, el("button", { class: "btn gold", onclick: assess }, "إلى اختبار عدسة الأدلة ←")) : ""));
+  R.say("أهلًا أيها الباحث! جهّز البطاقات، ولنبحث عن الأدلة.", "wave");
+}
+
+/* ===== الدخول إلى الكاميرا ===== */
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.append(s); }); }
+async function enterAR() {
+  app.innerHTML = ""; app.append(el("section", { class: "panel" }, el("h2", {}, "نجهّز الكاميرا…"), el("p", { class: "muted" }, "إن ظهر طلب إذن الكاميرا فاضغط «سماح». لا نحفظ أي صورة.")));
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("nocam");
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    s.getTracks().forEach(t => t.stop());
+  } catch (e) { return camDenied(); }
+  try {
+    await loadScript("../assets/vendor/aframe-v1.4.2.min.js");
+    await loadScript("../assets/vendor/aframe-ar.js");
+  } catch (e) { return camDenied("تعذّر تحميل مكتبة الواقع المعزز. تأكد من الاتصال بالإنترنت."); }
+  MODE = "ar"; buildScene();
+  document.body.classList.add("ar"); document.documentElement.classList.add("ar"); app.hidden = true; hud.hidden = false;
+  openStation(nextStation());
+}
+function camDenied(msg) {
+  app.innerHTML = "";
+  app.append(el("section", { class: "panel" }, el("h2", {}, "لم نتمكن من تشغيل الكاميرا"),
+    el("p", {}, msg || "يبدو أن إذن الكاميرا مرفوض أو أن الجهاز لا يدعمها. يمكنك السماح للكاميرا من إعدادات المتصفح ثم المحاولة، أو إكمال المهام نفسها بالبديل دون كاميرا."),
+    el("div", { class: "row" }, el("button", { class: "btn", onclick: () => enter2D() }, "🖼️ أكمل بالبديل دون كاميرا"), el("button", { class: "btn ghost", onclick: enterAR }, "حاول مجددًا"))));
+  R.say("لا بأس، البديل يعطيك المهام نفسها.", "present");
+}
+function enter2D() { MODE = "2d"; document.body.classList.remove("ar"); app.hidden = false; hud.hidden = true; openStation(nextStation()); }
+const nextStation = () => ORDER.find(n => !prog.done.includes(n)) || null;
+
+/* ===== مشهد A-Frame: مجسمات بسيطة سليمة علميًا فوق كل بطاقة ===== */
+function buildScene() {
+  if (sceneReady) return; sceneReady = true;
+  const grains = Array.from({ length: 10 }, (_, i) => `<a-box class="grain" width=".05" height=".05" depth=".05" color="#ffffff" position="${(Math.cos(i * 2.4) * .16).toFixed(2)} 0.62 ${(Math.sin(i * 2.4) * .16).toFixed(2)}"></a-box>`).join("");
+  const crystals = Array.from({ length: 8 }, (_, i) => `<a-box class="crystal" width=".07" height=".07" depth=".07" color="#f4fbff" scale="0 0 0" rotation="45 45 0" position="${(Math.cos(i * .8) * .17).toFixed(2)} 0.08 ${(Math.sin(i * .8) * .17).toFixed(2)}"></a-box>`).join("");
+  const cubes = [[-.12, -.1], [.12, -.08], [0, .12], [.15, .14]].map(([x, z]) => `<a-box class="cube" width=".17" height=".17" depth=".17" color="#dff6ff" opacity=".9" position="${x} .2 ${z}"></a-box>`).join("");
+  const html = `
+  <a-scene embedded vr-mode-ui="enabled:false" renderer="logarithmicDepthBuffer:true;alpha:true" loading-screen="enabled:false"
+    arjs="sourceType:webcam;debugUIEnabled:false;detectionMode:mono;patternRatio:0.5;cameraParametersUrl:../assets/vendor/data/camera_para.dat">
+    <a-entity light="type:ambient;intensity:1.1"></a-entity>
+    <a-entity light="type:directional;intensity:.7" position="1 2 1"></a-entity>
+    <a-marker id="mk1" type="pattern" url="../markers/m1.patt" smooth="true" smoothCount="5">
+      <a-box id="clayBox" width=".55" height=".55" depth=".55" position="0 .3 0" color="#d63a2f"></a-box>
+      <a-sphere id="clayBall" radius=".34" position="0 .34 0" color="#d63a2f" scale="0 0 0"></a-sphere>
+    </a-marker>
+    <a-marker id="mk2" type="pattern" url="../markers/m2.patt" smooth="true" smoothCount="5">
+      <a-cylinder radius=".5" height=".28" position="0 .14 0" color="#e8f1f5" opacity=".45" open-ended="true" side="double"></a-cylinder>
+      <a-cylinder id="water2" radius=".47" height=".2" position="0 .02 0" color="#8ecae6" opacity=".85" scale="1 .1 1"></a-cylinder>
+      <a-entity id="cubes">${cubes}</a-entity>
+    </a-marker>
+    <a-marker id="mk3" type="pattern" url="../markers/m3.patt" smooth="true" smoothCount="5">
+      <a-cylinder id="wireS" radius=".035" height="1" rotation="0 0 90" position="0 .25 0" color="#e0904f" metalness=".7" roughness=".3"></a-cylinder>
+      <a-torus id="wireB" radius=".32" radius-tubular=".035" arc="200" rotation="0 0 -10" position="0 .2 0" color="#e0904f" metalness=".7" roughness=".3" scale="0 0 0"></a-torus>
+    </a-marker>
+    <a-marker id="mk4" type="pattern" url="../markers/m4.patt" smooth="true" smoothCount="5">
+      <a-cylinder radius=".3" height=".75" position="0 .375 0" color="#d6ecf6" opacity=".3" open-ended="true" side="double"></a-cylinder>
+      <a-cylinder id="water4" radius=".28" height=".55" position="0 .285 0" color="#a9d6ea" opacity=".75"></a-cylinder>
+      <a-entity id="grains">${grains}</a-entity>
+      <a-entity id="crystals">${crystals}</a-entity>
+    </a-marker>
+    <a-entity camera></a-entity>
+  </a-scene>`;
+  document.body.insertAdjacentHTML("beforeend", html);
+  [1, 2, 3, 4].forEach(n => {
+    const m = document.getElementById("mk" + n);
+    m.addEventListener("markerFound", () => { found[n] = true; status(); });
+    m.addEventListener("markerLost", () => { found[n] = false; status(); });
+  });
+}
+const $q = s => document.querySelector(s), $all = s => [...document.querySelectorAll(s)];
+function anim(node, prop, to, dur = 900) { if (!node) return; node.setAttribute("animation__" + prop.replace(/\W/g, ""), { property: prop, to, dur, easing: "easeInOutQuad" }); }
+const AR = {
+  1: { before() { anim($q("#clayBox"), "scale", "1 1 1"); anim($q("#clayBall"), "scale", "0 0 0"); }, after() { anim($q("#clayBox"), "scale", "0 0 0"); anim($q("#clayBall"), "scale", "1 1 1"); } },
+  2: { before() { $all(".cube").forEach(c => anim(c, "scale", "1 1 1")); anim($q("#water2"), "scale", "1 .1 1"); },
+       after() { $all(".cube").forEach(c => anim(c, "scale", ".05 .05 .05", 2200)); anim($q("#water2"), "scale", "1 1 1", 2200); } },
+  3: { before() { anim($q("#wireS"), "scale", "1 1 1"); anim($q("#wireB"), "scale", "0 0 0"); }, after() { anim($q("#wireS"), "scale", "0 0 0"); anim($q("#wireB"), "scale", "1 1 1"); } },
+  4: { before() { $all(".grain").forEach(g => anim(g, "scale", "1 1 1")); anim($q("#water4"), "scale", "1 1 1"); $all(".crystal").forEach(c => anim(c, "scale", "0 0 0")); },
+       mid() { $all(".grain").forEach(g => anim(g, "scale", "0 0 0", 1500)); },
+       after() { $all(".grain").forEach(g => anim(g, "scale", "0 0 0")); anim($q("#water4"), "scale", "1 .05 1", 2500); setTimeout(() => $all(".crystal").forEach(c => anim(c, "scale", "1 1 1", 1200)), 1800); } }
+};
+function status() {
+  const s = document.getElementById("st"); if (!s || !cur) return;
+  const on = !!found[cur]; s.querySelector(".dotst").classList.toggle("on", on);
+  s.querySelector("span:last-child").textContent = on ? "البطاقة ظاهرة: حرّك البطاقة ولاحظ المجسم يتبعها" : `وجّه الكاميرا إلى بطاقة رقم ${cur}`;
+}
+
+/* ===== المحطة ===== */
+function openStation(n) {
+  if (!n) return stationsDone();
+  cur = n; const S = ST[n], deep = DEEP.includes(n);
+  const host = MODE === "ar" ? sheet : app;
+  host.innerHTML = "";
+  const box = MODE === "ar" ? host : el("section", { class: "panel" });
+  if (MODE !== "ar") app.append(box);
+  box.append(el("div", { class: "row", style: "justify-content:space-between" },
+      el("span", { class: "pill" }, (deep ? "⭐ محطة عميقة" : "↺ مراجعة سريعة") + ` – ${ORDER.indexOf(n) + 1} من 4`),
+      MODE === "2d" ? el("span", { class: "badge2d" }, "بديل دون كاميرا") : ""),
+    el("h2", { style: "margin:.2em 0" }, `${S.name}: ${S.obj}`));
+  if (MODE === "ar") { box.prepend(el("div", { class: "sheetbar" }, el("button", { "aria-label": "تصغير اللوحة أو تكبيرها", onclick: () => sheet.classList.toggle("min") }))); box.append(el("div", { class: "status", id: "st" }, el("i", { class: "dotst" }), el("span", {}, ""))); }
+  const stage = MODE === "2d" ? el("div", { class: "stage2d" }, el("img", { src: IMG(S.b), alt: S.bTxt }), S.mid ? el("img", { src: IMG(S.mid), alt: S.midTxt, style: "opacity:0" }) : "", el("img", { src: IMG(S.a), alt: S.aTxt, style: "opacity:0" })) : null;
+  if (stage) box.append(stage);
+  const cap = el("p", { class: "note", style: "text-align:center;margin:4px 0" }, S.bTxt);
+  const work = el("div");
+  box.append(cap, work);
+  status();
+  const show = state => {
+    if (MODE === "ar") (AR[n][state] || AR[n].after)();
+    if (stage) { const imgs = stage.querySelectorAll("img"); imgs.forEach((im, i) => im.style.opacity = 0);
+      const idx = state === "before" ? 0 : state === "mid" ? 1 : imgs.length - 1; imgs[idx].style.opacity = 1; }
+    cap.textContent = state === "before" ? S.bTxt : state === "mid" ? S.midTxt : S.aTxt;
+  };
+  show("before");
+  const steps = deep ? [predictStep, observeStep, compareStep, checkStep] : [observeStep, checkStep];
+  let i = 0, first = true;
+  const next = () => { work.innerHTML = ""; if (i >= steps.length) return finishStation(n, first, deep); steps[i++](work, f => { first = first && f; }, next); };
+  function predictStep(w, rec, go) {
+    R.say("قبل أن تشاهد: ماذا تتوقع؟ لا توجد درجة على التوقع.", "think");
+    w.append(el("h3", {}, "1. توقّع"));
+    const o = el("div", { class: "cards" });
+    S.predict.options.forEach((t, j) => o.append(el("button", { class: "ecard", style: "cursor:pointer", onclick: () => { prog.predict[n] = j; save(); G.sfx.pick(); go(); } }, t)));
+    w.append(el("p", { class: "muted" }, S.predict.prompt), o);
+  }
+  function observeStep(w, rec, go) {
+    R.say(MODE === "ar" ? "اضغط «قبل» ثم «بعد»، وحرّك البطاقة لترى المجسم من كل الجهات." : "اضغط «قبل» ثم «بعد» ولاحظ الفرق.", "magnify");
+    w.append(el("h3", {}, (deep ? "2. " : "1. ") + "لاحظ"));
+    let saw = { before: true, after: false };
+    const bB = el("button", { class: "btn ghost on", onclick: () => { show("before"); bB.classList.add("on"); bA.classList.remove("on"); } }, "قبل");
+    const bA = el("button", { class: "btn", onclick: async () => {
+      bA.classList.add("on"); bB.classList.remove("on");
+      if (S.mid) { show("mid"); await new Promise(r => setTimeout(r, 1800)); }
+      show("after"); if (!saw.after) { saw.after = true; G.sfx.ok(); setTimeout(() => nx.disabled = false, 600); } } }, "بعد: " + S.btnA);
+    const nx = el("button", { class: "btn gold", disabled: "", onclick: go }, deep ? "قارن ←" : "تحقق ←");
+    w.append(el("div", { class: "ctrls" }, bB, bA, nx));
+    if (S.props) w.append(el("p", { class: "muted", style: "margin:4px 0" }, "بطاقة فحص النحاس (قبل الثني وبعده):"), el("div", { class: "props" }, S.props.map(p => el("span", {}, p))));
+  }
+  function compareStep(w, rec, go) {
+    R.say("قارن: ما الذي تغيّر؟ وما الذي بقي؟", "present");
+    w.append(el("h3", {}, "3. قارن"), el("div", { class: "cmp" }, el("div", { class: "ch" }, el("b", {}, "ما الذي تغيّر؟"), S.changed), el("div", { class: "st2" }, el("b", {}, "ما الذي بقي؟"), S.stayed)),
+      el("div", { class: "ctrls" }, el("button", { class: "btn ghost", onclick: () => show("before") }, "قبل"), el("button", { class: "btn ghost", onclick: () => show("after") }, "بعد"), el("button", { class: "btn gold", onclick: go }, "تحقق ←")));
+  }
+  function checkStep(w, rec, go) {
+    R.say("اختر الدليل واسحبه إلى الخانة.", "think");
+    w.append(el("h3", {}, (deep ? "4. " : "2. ") + "تحقق"));
+    G.evidence(w, S.check, f => { rec(f); R.say("أحسنت!", "thumbs"); w.append(el("div", { class: "row", style: "margin-top:10px" }, el("button", { class: "btn", onclick: go }, "أنهِ المحطة ←"))); });
+  }
+  next();
+}
+function finishStation(n, first, deep) {
+  if (!prog.done.includes(n)) prog.done.push(n); prog.first[n] = first; save(); paintStamps(); G.sfx.unlock();
+  const host = MODE === "ar" ? sheet : app; host.innerHTML = "";
+  const box = MODE === "ar" ? host : el("section", { class: "panel", style: "text-align:center" }); if (MODE !== "ar") app.append(box);
+  const nx = nextStation();
+  box.append(el("h2", {}, `أنهيت ${ST[n].name} ✓`),
+    deep ? el("div", {}, el("p", {}, "خُتمت بطاقتك في جواز الأدلة:"), el("div", { class: "passcard" }, ["توقعت", "لاحظت", "استنتجت"].map(t => el("span", { class: "on" }, t)))) : el("p", {}, "راجعت هذه المحطة سريعًا. يمكنك العودة إليها بعد الحصة للتوسع."),
+    el("div", { class: "row", style: "justify-content:center;margin-top:10px" },
+      nx ? el("button", { class: "btn bigbtn", onclick: () => openStation(nx) }, `المحطة التالية: ${ST[nx].name} ←`) : el("button", { class: "btn bigbtn", onclick: stationsDone }, "أنهيت المحطات الأربع ←")));
+  R.say(nx ? `ممتاز! جهّز بطاقة رقم ${nx}.` : "رائع! أنهيت كل المحطات.", "thumbs");
+}
+function stationsDone() {
+  if (MODE === "ar") { const sc = document.querySelector("a-scene"); try { const v = document.querySelector("video"); v && v.srcObject && v.srcObject.getTracks().forEach(t => t.stop()); } catch (e) {} sc && sc.remove(); $all("video").forEach(v => v.remove()); sceneReady = false; }
+  document.body.classList.remove("ar"); document.documentElement.classList.remove("ar"); document.body.removeAttribute("style"); hud.hidden = true; app.hidden = false; app.innerHTML = "";
+  app.append(el("section", { class: "panel", style: "text-align:center" },
+    el("h1", { style: "font-size:32px" }, "أنهيت عدسة الأدلة! 🔎"),
+    el("p", {}, "الملخص: الملاحظة ما أراه، والدليل يربط ما أراه بنوع المادة. تغيّر الشكل أو الحالة لا يعني مادة جديدة، والملح المذاب يبقى موجودًا."),
+    el("div", { class: "row", style: "justify-content:center" }, el("button", { class: "btn bigbtn", onclick: assess }, "ابدأ اختبار عدسة الأدلة ←"), el("button", { class: "btn small ghost", onclick: start }, "أعد زيارة المحطات"))));
+  G.confetti(1800); G.sfx.win(); R.say("أنت باحث رائع! هيا إلى الاختبار.", "cheer");
+}
+
+/* ===== التقييم ===== */
+function assess() {
+  document.body.classList.remove("ar"); hud.hidden = true; app.hidden = false; window.scrollTo(0, 0);
+  R.say("أجب بهدوء، وتذكّر الأدلة.", "think");
+  const box = el("div"); app.innerHTML = ""; app.append(box);
+  runAssessment(box, {
+    id: "researcher", title: "اختبار عدسة الأدلة", critical: [4, 5],
+    goReview: k => { MODE = MODE || "2d"; if (MODE === "ar") MODE = "2d"; openStation(k); },
+    questions: [
+      { stem: "زيت أصفر نُقل إلى طبق وبقي أصفر دون فقد شيء. ما الذي تغير؟", options: ["شكل الزيت", "لونه", "نوع المادة"], correct: 0, ok: "يتخذ الزيت شكل الوعاء.", no: "الوصف يقول بقي أصفر، والمادة نفسها." },
+      { stem: "شمع صلب ذاب إلى سائل في محاكاة. ما التحول؟", options: ["تجمد", "انصهار", "تكثف"], correct: 1, ok: "من صلب إلى سائل انصهار.", no: "انظر إلى الحالة قبل وبعد: صلب ثم سائل." },
+      { stem: "جليد انصهر ثم تجمد مرة أخرى. ما الاستنتاج؟", options: ["أصبح ملحًا", "اختفى", "بقي ماءً وتغيرت حالته"], correct: 2, ok: "هوية المادة لم تتغير.", no: "الجليد والماء السائل صورتان للمادة نفسها." },
+      { stem: "تغيّر شكل قطعة ألمنيوم وبقيت لها خواص الألمنيوم المعطاة. ما الدليل على بقاء المادة؟", options: ["احتفاظها بخواص الألمنيوم", "تغير مكانها", "عدد مرات الثني"], correct: 0, ok: "الخواص الباقية تدعم بقاء المادة.", no: "المكان وعدد مرات الثني لا يثبتان هوية المادة." },
+      { stem: "محلول ملحي تبخر منه الماء فبقي ملح. ماذا يعني؟", options: ["الماء يصنع الملح", "الملح ظل موجودًا وهو مذاب", "الملح اختفى عند الذوبان"], correct: 1, ok: "استعادة البلورات دليل.", no: "الماء يتبخر، ويبقى الملح الذي كان مذابًا." }
+    ],
+    review: [
+      { where: "محطة المقارنة (الصلصال)", go: 1, parallel: { stem: "ماء ملون نُقل كله إلى صحن، وبقي لونه. ما الذي تغير؟", options: ["اللون", "الشكل", "النوع"], correct: 1, fb: "شكل السائل يتبع الوعاء." } },
+      { where: "محطة الحالات (الجليد)", go: 2, parallel: { stem: "تحول جليد إلى ماء سائل في مكان دافئ. ما اسم التحول؟", options: ["انصهار", "تجمد", "تكثف"], correct: 0, fb: "تحول الصلب إلى سائل هو الانصهار." } },
+      { where: "محطة بقاء المادة (السلك)", go: 3, parallel: { stem: "انصهر شمع ثم تصلب وبقي شمعًا وفق بطاقة الفحص. ما الاستنتاج؟", options: ["تكوّن معدن", "اختفى الشمع", "تغيرت الحالة وبقي النوع"], correct: 2, fb: "نوع المادة باق في هذا المثال." } },
+      { where: "محطة بقاء المادة (السلك)", go: 3, parallel: { stem: "قُص ورق، وبقي من النوع نفسه وله ملمسه. ما الدليل؟", options: ["الخواص الباقية", "عدد الأجزاء", "مكان القص"], correct: 0, fb: "بقاء خواص الورق يدعم بقاء نوعه." } },
+      { where: "محطة المذاب (الملح)", go: 4, parallel: { stem: "تبخر الماء من محلول ملحي وظهرت بلورات. ماذا نستنتج؟", options: ["صنع الماء ملحًا", "الملح كان مذابًا وبقي", "تحول الملح إلى هواء"], correct: 1, fb: "استعادة البلورات دليل على بقاء الملح." } }
+    ]
+  });
+}
+
+new URLSearchParams(location.search).get("view") === "assess" ? assess() : start();
+</script>
+</body>
+</html>
