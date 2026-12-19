@@ -150,11 +150,11 @@ function office() {
       el("img", { src: "../assets/img/rashid-magnify.webp", alt: "راشد يحمل عدسة" })),
     el("div", { class: "cases" }, [1, 2, 3].map(k => {
       const C = CASES[k], done = st.done.includes(k), locked = k > 1 && !st.done.includes(k - 1) && !done;
-      return el("button", { class: "case" + (locked ? " locked" : ""), onclick: () => { if (locked) { G.sfx.no(); R.say("افتح الملفات بالترتيب.", "think"); return; } openCase(k); } },
+      return el("button", { class: "case" + (locked ? " locked" : ""), ...(k === nextCase() && st.done.length < 3 ? { "data-next": "", "aria-label": `افتح الملف ${k}` } : {}), onclick: () => { if (locked) { G.sfx.no(); R.say("افتح الملفات بالترتيب.", "think"); return; } openCase(k); } },
         el("img", { src: IMG(C.img), alt: "" }), el("small", {}, `الملف ${k}`), el("b", {}, C.title), el("small", {}, C.sub), done ? el("div", { class: "stars" }, starTxt(st.stars[k] || 1)) : "",
         done ? el("span", { class: "stamp2" }, "حُلّت ✓") : locked ? el("span", { class: "stamp2", style: "border-color:#888;color:#888" }, "🔒") : "");
     })),
-    st.done.length === 3 ? el("div", { class: "row", style: "margin-top:14px" }, el("button", { class: "btn bigbtn gold", onclick: finale }, "استلم شارة المحقق ←")) : "",
+    st.done.length === 3 ? el("div", { class: "row", style: "margin-top:14px" }, el("button", { class: "btn bigbtn gold", "data-next": "", onclick: finale }, "استلم شارة المحقق ←")) : "",
     pathGuide({
       rows: [["الملاحظة والاستنتاج", "أن أميّز الملاحظة المباشرة من الاستنتاج في موقف استقصائي."], ["مصدر الفقاعات", "أن أستدل على مصدر الفقاعات وفق الأدلة."], ["مصدر تغير اللون", "أن أستدل على مصدر تغير اللون في مخلوط صلصال وفق الأدلة."], ["المقارنة العادلة", "أن أختار تصميم مقارنة عادلة لدراسة أثر حرارة الماء في سرعة الذوبان، مع تثبيت العوامل الأخرى."]],
       strategy: "التعلم بالاستقصاء وحل المشكلات: ادعاء ← تجربة ← فرز الأدلة ← حكم مدعوم بالدليل.",
@@ -173,7 +173,7 @@ function openCase(k) {
     el("div", { class: "row", style: "justify-content:space-between" }, el("span", { class: "pill" }, `📁 الملف ${k} من 3`), el("button", { class: "btn small ghost", onclick: office }, "مكتب المحقق")),
     el("h2", {}, C.title), body, next));
   let first = true, miss = 0;
-  C.run(body, f => { first = first && f; if (!f) miss++; }, () => next.append(el("button", { class: "btn bigbtn", onclick: () => solved(k, first, Math.max(1, 3 - miss)) }, "أغلق الملف: حُلّ اللغز 🔍")));
+  C.run(body, f => { first = first && f; if (!f) miss++; }, () => next.append(el("button", { class: "btn bigbtn", "data-next": "", onclick: () => solved(k, first, Math.max(1, 3 - miss)) }, "أغلق الملف: حُلّ اللغز 🔍")));
 }
 function solved(k, first, stars) {
   if (!st.done.includes(k)) st.done.push(k); st.first[k] = first; st.stars[k] = Math.max(st.stars[k] || 0, stars); save(); paintStamps(); G.sfx.unlock();
@@ -183,7 +183,7 @@ function solved(k, first, stars) {
     el("span", { class: "stamp" }, "✓ حُلّ اللغز"), el("h2", { style: "margin:.6em 0 .2em" }, CASES[k].title), el("div", { class: "stars", style: "font-size:34px" }, starTxt(st.stars[k])),
     el("p", { class: "muted" }, stars === 3 ? "ثلاث نجوم: حللته دون أخطاء!" : "كل خطأ يقلل نجمة؛ يمكنك إعادة الملف لتحسين نجومك."),
     el("p", {}, ["", "الفقاعات خرجت من هواء كان محبوسًا؛ لا دليل على غاز جديد.", "اللون الأخضر امتزاج لألوان موجودة؛ اللون وحده لا يكفي دليلًا.", "في المقارنة العادلة نغيّر عاملًا واحدًا فقط، ونثبّت الباقي."][k]),
-    el("div", { class: "row", style: "justify-content:center" }, nextCase() ? el("button", { class: "btn bigbtn", onclick: () => openCase(nextCase()) }, `الملف ${nextCase()} ←`) : el("button", { class: "btn bigbtn gold", onclick: finale }, "استلم شارة المحقق ←"),
+    el("div", { class: "row", style: "justify-content:center" }, nextCase() ? el("button", { class: "btn bigbtn", "data-next": "", onclick: () => openCase(nextCase()) }, `الملف ${nextCase()} ←`) : el("button", { class: "btn bigbtn gold", "data-next": "", onclick: finale }, "استلم شارة المحقق ←"),
       el("button", { class: "btn small ghost", onclick: openNotebook }, "📓 انظر الدليل في دفتري"),
       el("button", { class: "btn small ghost", onclick: office }, "مكتب المحقق"))));
   R.say("أضفت بطاقة دليل إلى دفترك! 👏", "thumbs");
@@ -204,6 +204,7 @@ function sortBoard(host, items, cols, done) {
   board.append(pool, wrap); host.append(board, fb);
 }
 function verdict(host, prompt, correctSupported, okTxt, noTxt, done) {
+  setTimeout(() => G.reveal(host.lastElementChild ? host.querySelector(".verdict") || host : host), 50);
   const fb = el("div", { class: "fb", hidden: "" }); let tries = 0, solvedV = false;
   const mk = (t, val, col) => el("button", { style: "background:" + col, onclick: () => { if (solvedV) return; tries++;
     if (val === correctSupported) { solvedV = true; G.sfx.ok(); fb.className = "fb ok"; fb.textContent = okTxt; fb.hidden = false; done(tries === 1); }
@@ -233,7 +234,7 @@ function case1(box, rec, finish) {
     el("div", { class: "beakerwrap" }, b2, el("div", { class: "lbl", style: "margin-top:52px" }, "إسفنجة للمقارنة لا نلمسها"))), tally);
   const s2 = el("div"); box.append(s2);
   function step2() {
-    s2.append(el("h3", {}, "1. افرز: ملاحظة أم استنتاج؟"));
+    const h = el("h3", {}, "1. افرز: ملاحظة أم استنتاج؟"); s2.append(h); G.reveal(h);
     sortBoard(s2, [["ظهرت فقاعات حول الإسفنجة", "o", "هذا ما رأيته بعينك."], ["قلّت الفقاعات ثم توقفت مع تكرار العصر", "o", "سجّلت ذلك في الجدول."], ["كان في مسام الإسفنجة هواء محبوس", "i", "هذا تفسير تدعمه المقارنة."], ["تكوّن غاز جديد", "i", "هذا تفسير… لكن هل يدعمه دليل؟"]],
       [["o", "👀 ملاحظة (رأيتها)", "#238DB8"], ["i", "💭 استنتاج (تفسير)", "#8E5BB8"]], f => { rec(f); R.say("الآن احكم على ادعاء سامي.", "think"); step3(); });
   }
@@ -261,13 +262,13 @@ function case2(box, rec, finish) {
   box.append(el("div", { class: "lab" }, wy, wb, mat), s2);
   function lensStep() {
     const lens = el("div", { class: "lens", "aria-label": "عدسة الفحص" }, "");
-    s2.append(el("h3", {}, "1. اسحب العدسة فوق الكرة الخضراء"), el("div", { class: "tools" }, lens));
+    const hh = el("h3", {}, "1. اسحب العدسة فوق الكرة الخضراء"); s2.append(hh, el("div", { class: "tools" }, lens)); G.reveal(hh);
     G.draggable(lens, { targets: () => [mat], onDrop: () => { lens.classList.add("used"); G.sfx.ok();
       s2.append(el("div", { class: "zoom", "aria-label": "صورة مكبرة: خيوط صفراء وزرقاء ممتزجة" }), el("p", { class: "notice", style: "text-align:center" }, "بطاقة الفحص: خيوط صفراء وزرقاء صغيرة جدًا ممتزجة معًا. لم يُكتشف أي مادة جديدة."));
       R.say("ماذا ترى في العدسة؟", "think"); sortStep(); } });
   }
   function sortStep() {
-    s2.append(el("h3", {}, "2. افرز الأدلة"));
+    const h2 = el("h3", {}, "2. افرز الأدلة"); s2.append(h2); G.reveal(h2);
     sortBoard(s2, [["رأيت لونًا أخضر", "o", "ملاحظة مباشرة."], ["العدسة أظهرت خيوطًا صفراء وزرقاء", "o", "ملاحظة بالفحص."], ["الأخضر ناتج عن امتزاج الصلصالين", "i", "تفسير تدعمه العدسة."], ["تكوّنت مادة جديدة", "i", "تفسير… هل يدعمه الفحص؟"]],
       [["o", "👀 ملاحظة", "#238DB8"], ["i", "💭 استنتاج", "#8E5BB8"]], f => { rec(f); verdictStep(); });
   }
@@ -324,7 +325,7 @@ function case3(box, rec, finish) {
       setTimeout(() => { R.say("في هذه المحاكاة ذاب السكر أسرع في الكأس الدافئة.", "magnify");
         s1.append(el("p", { class: "notice" }, "النتيجة في المحاكاة: ذاب السكر أسرع في الماء الدافئ. (عرض توضيحي، وليس قياسًا حقيقيًا بالثواني.)"));
         if (st.predict !== null) s1.append(el("div", { class: "fb " + (st.predict === 0 ? "ok" : "no") }, st.predict === 0 ? "توقعك أكدته التجربة العادلة! 👏" : "التجربة أظهرت غير ما توقعت؛ هكذا يعدّل المحقق أفكاره بالدليل."));
-        s1.append(el("h3", {}, "2. لماذا كانت مقارنتك عادلة؟"));
+        const h3 = el("h3", {}, "2. لماذا كانت مقارنتك عادلة؟"); s1.append(h3); G.reveal(h3);
         G.evidence(s1, { prompt: "اختر السبب واسحبه إلى الخانة.", options: ["لأن الكأسين لونهما واحد", "لأن حرارة الماء وحدها تختلف، والماء والسكر والحبيبات والتحريك متساوية", "لأننا استخدمنا كأسين"], correct: 1,
           ok: "أحسنت! في المقارنة العادلة نغيّر عاملًا واحدًا فقط ونثبّت الباقي.", no: "فكّر: ما الشيء الوحيد الذي اختلف بين الكأسين؟" }, f => { rec(f); finish(); });
       }, 3400);
@@ -338,7 +339,7 @@ function finale() {
   app.append(el("section", { class: "panel", style: "text-align:center" },
     el("h1", { style: "font-size:32px;margin:.2em 0" }, "حللت الملفات الثلاثة!"), el("div", { class: "badge" }, "شارة", el("br"), "المحقق"),
     el("p", {}, "تعلمت أن تفرّق بين ما تراه وما تستنتجه، وألا تكتفي بالفقاعات أو اللون، وأن تصمّم مقارنة عادلة. اختبر نفسك الآن بخمسة أسئلة."),
-    el("div", { class: "row", style: "justify-content:center" }, el("button", { class: "btn bigbtn", onclick: assess }, "ابدأ اختبار المحقق ←"), el("button", { class: "btn small ghost", onclick: office }, "مكتب المحقق"))));
+    el("div", { class: "row", style: "justify-content:center" }, el("button", { class: "btn bigbtn", "data-next": "", onclick: assess }, "ابدأ اختبار المحقق ←"), el("button", { class: "btn small ghost", onclick: office }, "مكتب المحقق"))));
   R.say("أنت محقق حقيقي!", "cheer");
 }
 function assess() {
