@@ -389,7 +389,7 @@ function openStation(n) {
       if (deep && prog.predict[n] !== undefined) { const j = prog.predict[n];
         poe.append(el("div", { class: "poe " + (j === 0 ? "ok" : "diff") }, `توقعتَ: «${S.predict.options[j]}». `, j === 0 ? "والملاحظة أكدت توقعك! 👏" : "لكن الملاحظة أظهرت شيئًا آخر. لا بأس: العلماء يعدّلون أفكارهم بالدليل.")); } }
     window._sawAfter = sawAfter;
-    const nx = el("button", { class: "btn gold", disabled: "", onclick: go }, deep ? "قارن ←" : "تحقق ←");
+    const nx = el("button", { class: "btn gold", "data-next": "", disabled: "", onclick: go }, deep ? "قارن ←" : "تحقق ←");
     w.append(el("div", { class: "ctrls" }, bB, bA, nx), poe);
     window._arBefore = doB; window._arAfter = doA;
     if (S.props) w.append(el("p", { class: "muted", style: "margin:4px 0" }, "بطاقة فحص النحاس (قبل الثني وبعده):"), el("div", { class: "props" }, S.props.map(p => el("span", {}, p))));
@@ -406,14 +406,14 @@ function openStation(n) {
       G.draggable(c, { targets: () => [colC, colS], accept: tg => tg.dataset.k === k,
         onDrop: tg => { c.classList.add("used", "placed"); tg.append(c); G.sfx.ok(); fb.hidden = false; fb.className = "fb ok"; fb.textContent = "صحيح!";
           if (--left === 0) { rec(mistakes === 0); fb.textContent = `أحسنت! تغيّر: ${S.changed}. وبقي: ${S.stayed}.`; R.say("مقارنة دقيقة!", "thumbs");
-            w.append(el("div", { class: "ctrls" }, el("button", { class: "btn gold", onclick: go }, "تحقق ←"))); } },
+            w.append(el("div", { class: "ctrls" }, el("button", { class: "btn gold", "data-next": "", onclick: go }, "تحقق ←"))); } },
         onReject: () => { mistakes++; fb.hidden = false; fb.className = "fb no"; fb.textContent = "انظر إلى «قبل» و«بعد» مرة أخرى: هل اختلفت هذه الخاصية فعلًا؟"; } });
     });
   }
   function checkStep(w, rec, go) {
     R.say("اختر الدليل واسحبه إلى الخانة.", "think");
     w.append(el("h3", {}, (deep ? "4. " : "2. ") + "تحقق"));
-    G.evidence(w, S.check, f => { rec(f); R.say("أحسنت!", "thumbs"); w.append(el("div", { class: "row", style: "margin-top:10px" }, el("button", { class: "btn", onclick: go }, "أنهِ المحطة ←"))); });
+    G.evidence(w, S.check, f => { rec(f); R.say("أحسنت!", "thumbs"); w.append(el("div", { class: "row", style: "margin-top:10px" }, el("button", { class: "btn", "data-next": "", onclick: go }, "أنهِ المحطة ←"))); });
   }
   next();
 }
@@ -425,7 +425,7 @@ function finishStation(n, first, deep) {
   box.append(el("h2", {}, `أنهيت ${ST[n].name} ✓`),
     deep ? el("div", {}, el("p", {}, "خُتمت بطاقتك في جواز الأدلة:"), el("div", { class: "passcard" }, ["توقعت", "لاحظت", "استنتجت"].map(t => el("span", { class: "on" }, t)))) : el("p", {}, "راجعت هذه المحطة سريعًا. يمكنك العودة إليها بعد الحصة للتوسع."),
     el("div", { class: "row", style: "justify-content:center;margin-top:10px" },
-      nx ? el("button", { class: "btn bigbtn", onclick: () => openStation(nx) }, `المحطة التالية: ${ST[nx].name} ←`) : el("button", { class: "btn bigbtn", onclick: stationsDone }, "أنهيت المحطات الأربع ←")));
+      nx ? el("button", { class: "btn bigbtn", "data-next": "", onclick: () => openStation(nx) }, `المحطة التالية: ${ST[nx].name} ←`) : el("button", { class: "btn bigbtn", "data-next": "", onclick: stationsDone }, "أنهيت المحطات الأربع ←")));
   R.say(nx ? `ممتاز! جهّز بطاقة رقم ${nx}.` : "رائع! أنهيت كل المحطات.", "thumbs");
 }
 function stationsDone() {
@@ -434,7 +434,7 @@ function stationsDone() {
   app.append(el("section", { class: "panel", style: "text-align:center" },
     el("h1", { style: "font-size:32px" }, "أنهيت عدسة الأدلة! 🔎"),
     el("p", {}, "الملخص: الملاحظة ما أراه، والدليل يربط ما أراه بنوع المادة. تغيّر الشكل أو الحالة لا يعني مادة جديدة، والملح المذاب يبقى موجودًا."),
-    el("div", { class: "row", style: "justify-content:center" }, el("button", { class: "btn bigbtn", onclick: assess }, "ابدأ اختبار عدسة الأدلة ←"), el("button", { class: "btn small ghost", onclick: start }, "أعد زيارة المحطات"))));
+    el("div", { class: "row", style: "justify-content:center" }, el("button", { class: "btn bigbtn", "data-next": "", onclick: assess }, "ابدأ اختبار عدسة الأدلة ←"), el("button", { class: "btn small ghost", onclick: start }, "أعد زيارة المحطات"))));
   G.confetti(1800); G.sfx.win(); R.say("أنت باحث رائع! هيا إلى الاختبار.", "cheer");
 }
 
