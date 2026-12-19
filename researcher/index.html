@@ -54,6 +54,18 @@ body.ar #sheet h2{font-size:19px;margin:.1em 0}body.ar #sheet h3{font-size:17px;
 .passcard span{border:3px solid var(--researcher);color:var(--researcher);border-radius:12px;padding:4px 10px;font:900 14px Cairo;opacity:.25;transform:rotate(-6deg)}
 .passcard span.on{opacity:1;animation:stampin .45s}
 a-scene{position:fixed!important;inset:0}
+.smap{display:flex;gap:6px;justify-content:center;margin:2px 0 8px}
+.smap span{flex:1;max-width:120px;text-align:center;border-radius:14px;padding:6px 4px;background:#fff;border:3px solid #e8dfcd;font:800 12px Cairo;color:#6b7a86}
+.smap span b{display:block;font-size:22px;line-height:1.1}
+.smap span.deep{border-color:#9ccbe0}.smap span.cur{border-color:var(--researcher);background:#EAF4F9;color:var(--researcher)}.smap span.done{background:#EEF8F2;border-color:var(--ok);color:var(--ok)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.col{min-height:110px;border-radius:16px;border:3px dashed #d8c9ad;background:#fffdf8;padding:8px;text-align:center}
+.col h4{margin:0 0 6px;font:900 17px Cairo}.col.c h4{color:var(--explorer)}.col.s h4{color:var(--ok)}
+.col .ecard{display:inline-block;margin:3px;font-size:15px;padding:6px 10px}
+.poe{border-radius:14px;padding:10px 12px;margin-top:8px;font-weight:700}
+.poe.ok{background:#EEF8F2;border-inline-start:6px solid var(--ok)}.poe.diff{background:#FFF6E2;border-inline-start:6px solid var(--gold)}
+.cmpslider{width:min(100%,420px);display:block;margin:6px auto 0;accent-color:var(--researcher)}
+.aim{display:flex;align-items:center;gap:10px;margin:6px 0}.aim img{width:54px;height:54px;image-rendering:pixelated;border-radius:6px;background:#fff}
 </style>
 </head>
 <body class="game">
@@ -76,23 +88,23 @@ const R = G.rashid(document.body);
 
 /* ===== المحطات (المجموعة n ↔ المحطة n) ===== */
 const ST = {
-  1: { name: "محطة المقارنة", obj: "الصلصال", group: 1, marker: "m1", b: "clay-cube", a: "clay-ball", bTxt: "قبل: مكعب صلصال أحمر", aTxt: "بعد: كرة صلصال حمراء", btnA: "شكّل كرة",
+  1: { icon: "🧱", sort: [["الشكل", "c"], ["اللون", "s"], ["نوع المادة", "s"]], name: "محطة المقارنة", obj: "الصلصال", group: 1, marker: "m1", b: "clay-cube", a: "clay-ball", bTxt: "قبل: مكعب صلصال أحمر", aTxt: "بعد: كرة صلصال حمراء", btnA: "شكّل كرة",
        predict: { prompt: "توقّع: إذا شكّلنا المكعب كرة، فماذا سيحدث؟", options: ["يتغير الشكل فقط", "يتغير اللون أيضًا", "يصبح مادة جديدة"] },
        changed: "الشكل", stayed: "اللون ونوع المادة",
        check: { prompt: "قارن قبل وبعد: ما الذي تغيّر؟ وما الذي بقي؟", options: ["تغيّر الشكل، وبقي اللون ونوع المادة", "تغيّر اللون والشكل معًا", "تغيّر نوع المادة"], correct: 0,
          ok: "أحسنت! تغيير الشكل لا يفرض تغيير اللون أو النوع.", no: "قارن اللون والشكل قبل وبعد: ما الذي اختلف فعلًا؟" } },
-  2: { name: "محطة الحالات", obj: "الجليد والماء", group: 2, marker: "m2", b: "ice", a: "water-bowl", bTxt: "قبل: مكعبات جليد في وعاء", aTxt: "بعد التدفئة: ماء سائل", btnA: "دفّئ ثم برّد",
+  2: { icon: "❄️", sort: [["الحالة", "c"], ["الشكل", "c"], ["نوع المادة: ماء", "s"]], name: "محطة الحالات", obj: "الجليد والماء", group: 2, marker: "m2", b: "ice", a: "water-bowl", bTxt: "قبل: مكعبات جليد في وعاء", aTxt: "بعد التدفئة: ماء سائل", btnA: "دفّئ ثم برّد",
        predict: { prompt: "توقّع: إذا دفّأنا الجليد ثم برّدناه، فماذا سيحدث؟", options: ["ينصهر ثم يتجمد", "يختفي الماء", "يصبح مادة جديدة"] },
        changed: "الحالة: صلب ← سائل ← صلب", stayed: "نوع المادة: ماء",
        check: { prompt: "ما اسم التحول الأول (التدفئة)؟ والثاني (التبريد)؟", options: ["انصهار ثم تجمد", "تجمد ثم انصهار", "تبخر ثم تكثف"], correct: 0,
          ok: "صحيح! صلب إلى سائل انصهار، وسائل إلى صلب تجمد.", no: "اعتمد على اتجاه التحول: صلب إلى سائل، ثم العكس." } },
-  3: { name: "محطة بقاء المادة", obj: "السلك النحاسي", group: 3, marker: "m3", b: "wire-straight", a: "wire-bent", bTxt: "قبل: سلك نحاسي مستقيم", aTxt: "بعد: سلك منحنٍ", btnA: "اثنِ السلك",
+  3: { icon: "🔌", sort: [["الشكل", "c"], ["اللون النحاسي", "s"], ["توصيل الكهرباء", "s"]], name: "محطة بقاء المادة", obj: "السلك النحاسي", group: 3, marker: "m3", b: "wire-straight", a: "wire-bent", bTxt: "قبل: سلك نحاسي مستقيم", aTxt: "بعد: سلك منحنٍ", btnA: "اثنِ السلك",
        predict: { prompt: "توقّع: إذا ثنينا السلك، فهل يبقى نحاسًا؟", options: ["نعم، يتغير شكله فقط", "لا، يصبح معدنًا آخر", "لا نستطيع أن نعرف أبدًا"] },
        changed: "الشكل", stayed: "اللون النحاسي، اللمعان، توصيل الكهرباء",
        props: ["لون نحاسي", "لامع", "يوصل الكهرباء"],
        check: { prompt: "ما الدليل على بقاء النحاس بعد الثني؟", options: ["احتفظ بخواص النحاس في البيانات", "تغيّر شكل السلك", "صار طوله الظاهر أقصر"], correct: 0,
          ok: "أحسنت! الخواص الباقية تدعم بقاء المادة.", no: "شكل السلك اختلف؛ اقرأ بيانات خواصه قبل وبعد." } },
-  4: { name: "محطة المذاب", obj: "المحلول الملحي", group: 4, marker: "m4", b: "salt-water", a: "dish-crystals", mid: "glass-clear", bTxt: "قبل: ملح وماء", midTxt: "ذاب الملح: محلول شفاف", aTxt: "بعد تبخر الماء: بلورات ملح", btnA: "ذوّب ثم بخّر",
+  4: { icon: "🧂", sort: [["رؤية حبيبات الملح", "c"], ["كمية الماء", "c"], ["وجود الملح", "s"]], name: "محطة المذاب", obj: "المحلول الملحي", group: 4, marker: "m4", b: "salt-water", a: "dish-crystals", mid: "glass-clear", bTxt: "قبل: ملح وماء", midTxt: "ذاب الملح: محلول شفاف", aTxt: "بعد تبخر الماء: بلورات ملح", btnA: "ذوّب ثم بخّر",
        predict: { prompt: "توقّع: بعد أن يذوب الملح ويتبخر الماء، ماذا سنجد؟", options: ["بلورات ملح", "لا شيء", "ماءً فقط"] },
        changed: "ذاب الملح فلم نعد نراه، ثم تبخر الماء", stayed: "الملح: كان موجودًا طوال الوقت",
        check: { prompt: "لماذا ظهرت البلورات في القاع؟", options: ["لأن الملح كان موجودًا مذابًا منذ البداية", "لأن الماء تحول إلى ملح", "لأن الهواء صنع الملح"], correct: 0,
@@ -180,24 +192,32 @@ function buildScene() {
     <a-entity light="type:ambient;intensity:1.1"></a-entity>
     <a-entity light="type:directional;intensity:.7" position="1 2 1"></a-entity>
     <a-marker id="mk1" type="pattern" url="../markers/m1.patt" smooth="true" smoothCount="5">
+      <a-cylinder radius=".6" height=".05" position="0 .025 0" color="#a8754a" roughness=".9"></a-cylinder><a-image id="lbl1" width="1" height=".31" position="0 .07 .82" rotation="-70 0 0" transparent="true"></a-image>
+      <a-entity class="spin" animation="property: rotation; to: 0 360 0; loop: true; dur: 16000; easing: linear">
       <a-box id="clayBox" width=".55" height=".55" depth=".55" position="0 .3 0" color="#d63a2f"></a-box>
       <a-sphere id="clayBall" radius=".34" position="0 .34 0" color="#d63a2f" scale="0 0 0"></a-sphere>
-    </a-marker>
+    </a-entity></a-marker>
     <a-marker id="mk2" type="pattern" url="../markers/m2.patt" smooth="true" smoothCount="5">
+      <a-cylinder radius=".6" height=".05" position="0 .025 0" color="#a8754a" roughness=".9"></a-cylinder><a-image id="lbl2" width="1" height=".31" position="0 .07 .82" rotation="-70 0 0" transparent="true"></a-image>
+      <a-entity class="spin" animation="property: rotation; to: 0 360 0; loop: true; dur: 16000; easing: linear">
       <a-cylinder radius=".5" height=".28" position="0 .14 0" color="#e8f1f5" opacity=".45" open-ended="true" side="double"></a-cylinder>
       <a-cylinder id="water2" radius=".47" height=".2" position="0 .02 0" color="#8ecae6" opacity=".85" scale="1 .1 1"></a-cylinder>
       <a-entity id="cubes">${cubes}</a-entity>
-    </a-marker>
+    </a-entity></a-marker>
     <a-marker id="mk3" type="pattern" url="../markers/m3.patt" smooth="true" smoothCount="5">
+      <a-cylinder radius=".6" height=".05" position="0 .025 0" color="#a8754a" roughness=".9"></a-cylinder><a-image id="lbl3" width="1" height=".31" position="0 .07 .82" rotation="-70 0 0" transparent="true"></a-image>
+      <a-entity class="spin" animation="property: rotation; to: 0 360 0; loop: true; dur: 16000; easing: linear">
       <a-cylinder id="wireS" radius=".035" height="1" rotation="0 0 90" position="0 .25 0" color="#e0904f" metalness=".7" roughness=".3"></a-cylinder>
       <a-torus id="wireB" radius=".32" radius-tubular=".035" arc="200" rotation="0 0 -10" position="0 .2 0" color="#e0904f" metalness=".7" roughness=".3" scale="0 0 0"></a-torus>
-    </a-marker>
+    </a-entity></a-marker>
     <a-marker id="mk4" type="pattern" url="../markers/m4.patt" smooth="true" smoothCount="5">
+      <a-cylinder radius=".6" height=".05" position="0 .025 0" color="#a8754a" roughness=".9"></a-cylinder><a-image id="lbl4" width="1" height=".31" position="0 .07 .82" rotation="-70 0 0" transparent="true"></a-image>
+      <a-entity class="spin" animation="property: rotation; to: 0 360 0; loop: true; dur: 16000; easing: linear">
       <a-cylinder radius=".3" height=".75" position="0 .375 0" color="#d6ecf6" opacity=".3" open-ended="true" side="double"></a-cylinder>
       <a-cylinder id="water4" radius=".28" height=".55" position="0 .285 0" color="#a9d6ea" opacity=".75"></a-cylinder>
       <a-entity id="grains">${grains}</a-entity>
       <a-entity id="crystals">${crystals}</a-entity>
-    </a-marker>
+    </a-entity></a-marker>
     <a-entity camera></a-entity>
   </a-scene>`;
   document.body.insertAdjacentHTML("beforeend", html);
@@ -208,6 +228,25 @@ function buildScene() {
   });
 }
 const $q = s => document.querySelector(s), $all = s => [...document.querySelectorAll(s)];
+const LBL = {};
+function makeLabel(text, bg) {
+  const c = document.createElement("canvas"); c.width = 640; c.height = 200; const x = c.getContext("2d");
+  x.fillStyle = bg; x.beginPath(); x.roundRect ? x.roundRect(10, 10, 620, 180, 60) : x.rect(10, 10, 620, 180); x.fill();
+  x.fillStyle = "#fff"; x.font = "800 92px Cairo, Tajawal, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.direction = "rtl"; x.fillText(text, 320, 104);
+  return c.toDataURL("image/png");
+}
+function setLabel(n, state) {
+  if (!LBL.before) { LBL.before = makeLabel("قبل", "#146B78"); LBL.mid = makeLabel("ذاب الملح", "#238DB8"); LBL.after = makeLabel("بعد", "#E88B35"); }
+  const l = document.getElementById("lbl" + n); if (l) l.setAttribute("src", LBL[state] || LBL.after);
+}
+function sparkle(n) {
+  const m = document.getElementById("mk" + n); if (!m) return;
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, sp = document.createElement("a-sphere");
+    sp.setAttribute("radius", ".04"); sp.setAttribute("color", ["#F5BE5C", "#ffffff", "#238DB8"][i % 3]); sp.setAttribute("position", "0 .5 0");
+    sp.setAttribute("animation", { property: "position", to: `${(Math.cos(a) * .7).toFixed(2)} ${(.5 + Math.random() * .5).toFixed(2)} ${(Math.sin(a) * .7).toFixed(2)}`, dur: 700, easing: "easeOutQuad" });
+    sp.setAttribute("animation__s", { property: "scale", to: "0 0 0", dur: 900, easing: "easeInQuad" });
+    m.appendChild(sp); setTimeout(() => sp.remove(), 950); }
+}
 function anim(node, prop, to, dur = 900) { if (!node) return; node.setAttribute("animation__" + prop.replace(/\W/g, ""), { property: prop, to, dur, easing: "easeInOutQuad" }); }
 const AR = {
   1: { before() { anim($q("#clayBox"), "scale", "1 1 1"); anim($q("#clayBall"), "scale", "0 0 0"); }, after() { anim($q("#clayBox"), "scale", "0 0 0"); anim($q("#clayBall"), "scale", "1 1 1"); } },
@@ -235,17 +274,22 @@ function openStation(n) {
   box.append(el("div", { class: "row", style: "justify-content:space-between" },
       el("span", { class: "pill" }, (deep ? "⭐ محطة عميقة" : "↺ مراجعة سريعة") + ` – ${ORDER.indexOf(n) + 1} من 4`),
       MODE === "2d" ? el("span", { class: "badge2d" }, "بديل دون كاميرا") : ""),
-    el("h2", { style: "margin:.2em 0" }, `${S.name}: ${S.obj}`));
-  if (MODE === "ar") { box.prepend(el("div", { class: "sheetbar" }, el("button", { "aria-label": "تصغير اللوحة أو تكبيرها", onclick: () => sheet.classList.toggle("min") }))); box.append(el("div", { class: "status", id: "st" }, el("i", { class: "dotst" }), el("span", {}, ""))); }
+    el("div", { class: "smap" }, ORDER.map(k => el("span", { class: (DEEP.includes(k) ? "deep " : "") + (k === n ? "cur" : prog.done.includes(k) ? "done" : "") }, el("b", {}, ST[k].icon), prog.done.includes(k) && k !== n ? "✓ " + ST[k].name.replace("محطة ", "") : ST[k].name.replace("محطة ", "")))),
+    el("h2", { style: "margin:.2em 0" }, `${S.icon} ${S.name}: ${S.obj}`));
+  if (MODE === "ar") { box.prepend(el("div", { class: "sheetbar" }, el("button", { "aria-label": "تصغير اللوحة أو تكبيرها", onclick: () => sheet.classList.toggle("min") }))); box.append(el("div", { class: "aim" }, el("img", { src: "../markers/" + S.marker + ".png", alt: "البطاقة " + n }), el("div", { class: "status", id: "st" }, el("i", { class: "dotst" }), el("span", {}, "")))); }
   const stage = MODE === "2d" ? el("div", { class: "stage2d" }, el("img", { src: IMG(S.b), alt: S.bTxt }), S.mid ? el("img", { src: IMG(S.mid), alt: S.midTxt, style: "opacity:0" }) : "", el("img", { src: IMG(S.a), alt: S.aTxt, style: "opacity:0" })) : null;
-  if (stage) box.append(stage);
+  let slider = null;
+  if (stage) { box.append(stage);
+    if (!S.mid) { slider = el("input", { type: "range", min: "0", max: "100", value: "0", class: "cmpslider", "aria-label": "اسحب للمقارنة بين قبل وبعد" });
+      slider.oninput = () => { const im = stage.querySelectorAll("img"); im[0].style.opacity = 1; im[1].style.opacity = 1; im[1].style.clipPath = `inset(0 0 0 ${100 - slider.value}%)`; cap.textContent = slider.value > 50 ? S.aTxt : S.bTxt; if (slider.value > 90) window._sawAfter && window._sawAfter(); };
+      box.append(slider, el("p", { class: "muted", style: "text-align:center;margin:0" }, "اسحب المؤشر للمقارنة بين «قبل» و«بعد»")); } }
   const cap = el("p", { class: "note", style: "text-align:center;margin:4px 0" }, S.bTxt);
   const work = el("div");
   box.append(cap, work);
   status();
   const show = state => {
-    if (MODE === "ar") (AR[n][state] || AR[n].after)();
-    if (stage) { const imgs = stage.querySelectorAll("img"); imgs.forEach((im, i) => im.style.opacity = 0);
+    if (MODE === "ar") { (AR[n][state] || AR[n].after)(); setLabel(n, state); if (state !== "before") sparkle(n); }
+    if (stage) { const imgs = stage.querySelectorAll("img"); imgs.forEach((im, i) => { im.style.opacity = 0; im.style.clipPath = ""; }); if (slider) slider.value = state === "before" ? 0 : 100;
       const idx = state === "before" ? 0 : state === "mid" ? 1 : imgs.length - 1; imgs[idx].style.opacity = 1; }
     cap.textContent = state === "before" ? S.bTxt : state === "mid" ? S.midTxt : S.aTxt;
   };
@@ -268,15 +312,31 @@ function openStation(n) {
     const bA = el("button", { class: "btn", onclick: async () => {
       bA.classList.add("on"); bB.classList.remove("on");
       if (S.mid) { show("mid"); await new Promise(r => setTimeout(r, 1800)); }
-      show("after"); if (!saw.after) { saw.after = true; G.sfx.ok(); setTimeout(() => nx.disabled = false, 600); } } }, "بعد: " + S.btnA);
+      show("after"); sawAfter(); } }, "بعد: " + S.btnA);
+    const poe = el("div");
+    function sawAfter() { if (saw.after) return; saw.after = true; G.sfx.ok(); setTimeout(() => nx.disabled = false, 600);
+      if (deep && prog.predict[n] !== undefined) { const j = prog.predict[n];
+        poe.append(el("div", { class: "poe " + (j === 0 ? "ok" : "diff") }, `توقعتَ: «${S.predict.options[j]}». `, j === 0 ? "والملاحظة أكدت توقعك! 👏" : "لكن الملاحظة أظهرت شيئًا آخر. لا بأس: العلماء يعدّلون أفكارهم بالدليل.")); } }
+    window._sawAfter = sawAfter;
     const nx = el("button", { class: "btn gold", disabled: "", onclick: go }, deep ? "قارن ←" : "تحقق ←");
-    w.append(el("div", { class: "ctrls" }, bB, bA, nx));
+    w.append(el("div", { class: "ctrls" }, bB, bA, nx), poe);
     if (S.props) w.append(el("p", { class: "muted", style: "margin:4px 0" }, "بطاقة فحص النحاس (قبل الثني وبعده):"), el("div", { class: "props" }, S.props.map(p => el("span", {}, p))));
   }
   function compareStep(w, rec, go) {
-    R.say("قارن: ما الذي تغيّر؟ وما الذي بقي؟", "present");
-    w.append(el("h3", {}, "3. قارن"), el("div", { class: "cmp" }, el("div", { class: "ch" }, el("b", {}, "ما الذي تغيّر؟"), S.changed), el("div", { class: "st2" }, el("b", {}, "ما الذي بقي؟"), S.stayed)),
-      el("div", { class: "ctrls" }, el("button", { class: "btn ghost", onclick: () => show("before") }, "قبل"), el("button", { class: "btn ghost", onclick: () => show("after") }, "بعد"), el("button", { class: "btn gold", onclick: go }, "تحقق ←")));
+    R.say("صنّف: ماذا تغيّر؟ وماذا بقي؟ اسحب كل بطاقة إلى عمودها.", "present");
+    const colC = el("div", { class: "col c", "data-k": "c" }, el("h4", {}, "تغيّر"));
+    const colS = el("div", { class: "col s", "data-k": "s" }, el("h4", {}, "بقي كما هو"));
+    const pool = el("div", { class: "cards" }), fb = el("div", { class: "fb", hidden: "" });
+    let left = S.sort.length, mistakes = 0;
+    w.append(el("h3", {}, "3. قارن وصنّف"), el("div", { class: "ctrls" }, el("button", { class: "btn ghost", onclick: () => show("before") }, "قبل"), el("button", { class: "btn ghost", onclick: () => show("after") }, "بعد")), pool, el("div", { class: "cols" }, colC, colS), fb);
+    S.sort.slice().sort(() => Math.random() - .5).forEach(([t, k]) => {
+      const c = el("div", { class: "ecard" }, t); pool.append(c);
+      G.draggable(c, { targets: () => [colC, colS], accept: tg => tg.dataset.k === k,
+        onDrop: tg => { c.classList.add("used", "placed"); tg.append(c); G.sfx.ok(); fb.hidden = false; fb.className = "fb ok"; fb.textContent = "صحيح!";
+          if (--left === 0) { rec(mistakes === 0); fb.textContent = `أحسنت! تغيّر: ${S.changed}. وبقي: ${S.stayed}.`; R.say("مقارنة دقيقة!", "thumbs");
+            w.append(el("div", { class: "ctrls" }, el("button", { class: "btn gold", onclick: go }, "تحقق ←"))); } },
+        onReject: () => { mistakes++; fb.hidden = false; fb.className = "fb no"; fb.textContent = "انظر إلى «قبل» و«بعد» مرة أخرى: هل اختلفت هذه الخاصية فعلًا؟"; } });
+    });
   }
   function checkStep(w, rec, go) {
     R.say("اختر الدليل واسحبه إلى الخانة.", "think");
