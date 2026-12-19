@@ -20,7 +20,7 @@
 .case.locked{opacity:.55;cursor:not-allowed}
 @media(max-width:700px){.cases{grid-template-columns:1fr}}
 /* لوح الادعاء */
-.claim{display:flex;gap:12px;align-items:center;background:#fff;border-radius:18px;padding:12px 14px;border-inline-start:8px solid #C2493D;margin:10px 0}
+.claim{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:#fff;border-radius:18px;padding:12px 14px;border-inline-start:8px solid #C2493D;margin:10px 0}
 .claim .who{font:900 15px Cairo;color:#C2493D;white-space:nowrap}
 .claim q{font:800 18px Cairo;quotes:"«" "»"}
 .board{background:#c79a63 url() ;border-radius:20px;padding:14px;border:6px solid #8a5a34;box-shadow:inset 0 0 30px rgba(0,0,0,.25)}
@@ -64,7 +64,30 @@
 .verdict{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
 .verdict button{border:0;border-radius:16px;padding:12px 18px;font:900 17px Cairo;color:#fff;cursor:pointer}
 .badge{width:150px;height:150px;margin:0 auto;border-radius:50%;background:radial-gradient(#4fb489,#22714F);display:grid;place-items:center;color:#fff;font:900 22px Cairo;text-align:center;border:8px solid var(--gold);box-shadow:0 0 30px rgba(245,190,92,.7);animation:stampin .6s}
-@media(max-width:600px){.tests{grid-template-columns:1fr}.board .cols{grid-template-columns:1fr}}
+/* دفتر المحقق */
+.nbbtn{border:0;border-radius:14px;padding:6px 12px;white-space:nowrap;background:#8a5a34;color:#fff;font:900 15px Cairo;box-shadow:0 6px 14px rgba(0,0,0,.3);cursor:pointer}
+.nbbtn .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--gold);color:#11283C;margin-inline-start:6px}
+.nbbtn.bump{animation:hop .5s}
+.nbdrawer{position:fixed;inset:0;z-index:60;background:rgba(10,20,30,.55);display:grid;place-items:center;padding:14px}
+.notebook{width:min(560px,100%);max-height:86vh;overflow:auto;background:#fffdf4 repeating-linear-gradient(#fffdf4 0 31px,#d9e6f2 31px 32px);border-radius:10px 22px 22px 10px;border-inline-start:18px solid #8a5a34;padding:16px 18px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.notebook h3{margin:0 0 8px;font:900 22px Cairo}
+.clue{background:#fff;border:2px solid #e8dfcd;border-radius:14px;padding:10px 12px;margin:10px 0;position:relative}
+.clue b{font:900 16px Cairo}.clue p{margin:4px 0;font:700 15px Tajawal}
+.clue .v{display:inline-block;border:2px solid #C2493D;color:#C2493D;border-radius:8px;padding:0 8px;font:900 13px Cairo;transform:rotate(-6deg)}
+.clue .v.ok{border-color:#2E8B57;color:#2E8B57}
+.stars{color:var(--gold);font-size:18px;letter-spacing:2px;text-shadow:0 1px 0 #a57a1f}
+.tally{display:grid;gap:6px;max-width:330px;margin:10px auto;background:#fff;border-radius:14px;padding:10px 12px;border:2px solid #e8dfcd}
+.tally h4{margin:0;font:900 15px Cairo}
+.tally .tr{display:grid;grid-template-columns:70px 1fr 64px;align-items:center;gap:8px;font:800 14px Cairo}
+.tally .bar{height:16px;border-radius:8px;background:linear-gradient(90deg,#238DB8,#7fc6e4);transition:width .6s;width:0}
+.fair{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.fair span{border-radius:20px;padding:5px 12px;font:900 14px Cairo;background:#fde3df;color:#C2493D;border:2px solid #f2b8ae;transition:.3s}
+.fair span.eq{background:#dff3e8;color:#2E8B57;border-color:#a7dcc0}
+.fair span.var{background:#fff3d6;color:#9a6b00;border-color:#f3d48a}
+.meter{height:14px;border-radius:7px;background:#eee;max-width:360px;margin:4px auto;overflow:hidden}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,#C2493D,#f5be5c,#2E8B57);transition:width .4s}
+.cup .sugar.cube{border-radius:3px}
+@media(max-width:600px){.nbbtn{font-size:13px;padding:5px 8px}.nbbtn .t{display:none}.tests{grid-template-columns:1fr}.board .cols{grid-template-columns:1fr}}
 </style>
 </head>
 <body class="game">
@@ -83,7 +106,8 @@ const app = document.getElementById("app");
 const IMG = n => "../assets/img/items/" + n + ".webp";
 G.muteButton(document.getElementById("mute"));
 const R = G.rashid(document.body);
-const st = store.get("investigator-progress", { done: [], first: {}, predict: null });
+const st = store.get("investigator-progress", { done: [], first: {}, stars: {}, predict: null });
+st.stars = st.stars || {};
 const save = () => store.set("investigator-progress", st);
 const CASES = {
   1: { title: "لغز هواء الإسفنجة", sub: "من أين جاءت الفقاعات؟", img: "sponge-squeeze", run: case1 },
@@ -92,6 +116,25 @@ const CASES = {
 };
 function paintStamps() { const s = document.getElementById("stamps"); s.innerHTML = ""; [1, 2, 3].forEach(k => s.append(el("span", { class: "lock" + (st.done.includes(k) ? " open" : "") }, st.done.includes(k) ? "🔍" : String(k)))); }
 paintStamps();
+const CLUES = {
+  1: { claim: "سامي: «ظهرت فقاعات، إذن تكوّن غاز جديد»", obs: "الفقاعات قلّت ثم توقفت مع تكرار العصر، والإسفنجة غير المضغوطة لم تُخرج فقاعات.", conc: "الفقاعات هواء كان محبوسًا في المسام.", ok: false },
+  2: { claim: "ليلى: «ظهر لون أخضر، إذن تكوّنت مادة جديدة»", obs: "العدسة أظهرت خيوطًا صفراء وزرقاء ممتزجة.", conc: "الأخضر امتزاج لصلصالين؛ اللون وحده ليس دليلًا.", ok: false },
+  3: { claim: "مريم: «هل يذوب السكر أسرع في الماء الدافئ؟»", obs: "في مقارنة عادلة (الحرارة وحدها مختلفة) ذاب السكر أسرع في الكأس الدافئة.", conc: "نغيّر عاملًا واحدًا، ونثبّت الباقي.", ok: true }
+};
+const starTxt = n => "★".repeat(n) + "☆".repeat(3 - n);
+const nbBtn = el("button", { class: "nbbtn", onclick: openNotebook, "aria-label": "دفتر المحقق" }, "📓", el("span", { class: "t" }, " دفتري"), el("span", { class: "n" }, String(st.done.length)));
+document.getElementById("mute").before(nbBtn);
+function openNotebook() {
+  G.sfx.pick();
+  const nb = el("div", { class: "notebook" }, el("h3", {}, "📓 دفتر المحقق"),
+    st.done.length ? "" : el("p", { class: "muted" }, "دفترك فارغ. كل لغز تحلّه يضيف بطاقة دليل هنا."),
+    st.done.slice().sort().map(k => { const c = CLUES[k]; return el("div", { class: "clue" },
+      el("b", {}, `الملف ${k}: ${CASES[k].title} `), el("span", { class: "stars" }, starTxt(st.stars[k] || 1)),
+      el("p", {}, "🗣️ " + c.claim), el("p", {}, "👀 ما رأيته: " + c.obs), el("p", {}, "💭 ما استنتجته: " + c.conc),
+      el("span", { class: "v" + (c.ok ? " ok" : "") }, c.ok ? "مقارنة عادلة ✓" : "ادعاء غير مدعوم")); }),
+    el("div", { class: "row", style: "justify-content:center" }, el("button", { class: "btn small", onclick: () => d.remove() }, "أغلق الدفتر")));
+  const d = el("div", { class: "nbdrawer", onclick: e => { if (e.target === d) d.remove(); } }, nb); document.body.append(d);
+}
 const toTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
 const nextCase = () => [1, 2, 3].find(k => !st.done.includes(k)) || null;
 
@@ -108,7 +151,7 @@ function office() {
     el("div", { class: "cases" }, [1, 2, 3].map(k => {
       const C = CASES[k], done = st.done.includes(k), locked = k > 1 && !st.done.includes(k - 1) && !done;
       return el("button", { class: "case" + (locked ? " locked" : ""), onclick: () => { if (locked) { G.sfx.no(); R.say("افتح الملفات بالترتيب.", "think"); return; } openCase(k); } },
-        el("img", { src: IMG(C.img), alt: "" }), el("small", {}, `الملف ${k}`), el("b", {}, C.title), el("small", {}, C.sub),
+        el("img", { src: IMG(C.img), alt: "" }), el("small", {}, `الملف ${k}`), el("b", {}, C.title), el("small", {}, C.sub), done ? el("div", { class: "stars" }, starTxt(st.stars[k] || 1)) : "",
         done ? el("span", { class: "stamp2" }, "حُلّت ✓") : locked ? el("span", { class: "stamp2", style: "border-color:#888;color:#888" }, "🔒") : "");
     })),
     st.done.length === 3 ? el("div", { class: "row", style: "margin-top:14px" }, el("button", { class: "btn bigbtn gold", onclick: finale }, "استلم شارة المحقق ←")) : "",
@@ -129,20 +172,23 @@ function openCase(k) {
   app.append(el("section", { class: "panel" },
     el("div", { class: "row", style: "justify-content:space-between" }, el("span", { class: "pill" }, `📁 الملف ${k} من 3`), el("button", { class: "btn small ghost", onclick: office }, "مكتب المحقق")),
     el("h2", {}, C.title), body, next));
-  let first = true;
-  C.run(body, f => { first = first && f; }, () => next.append(el("button", { class: "btn bigbtn", onclick: () => solved(k, first) }, "أغلق الملف: حُلّ اللغز 🔍")));
+  let first = true, miss = 0;
+  C.run(body, f => { first = first && f; if (!f) miss++; }, () => next.append(el("button", { class: "btn bigbtn", onclick: () => solved(k, first, Math.max(1, 3 - miss)) }, "أغلق الملف: حُلّ اللغز 🔍")));
 }
-function solved(k, first) {
-  if (!st.done.includes(k)) st.done.push(k); st.first[k] = first; save(); paintStamps(); G.sfx.unlock();
+function solved(k, first, stars) {
+  if (!st.done.includes(k)) st.done.push(k); st.first[k] = first; st.stars[k] = Math.max(st.stars[k] || 0, stars); save(); paintStamps(); G.sfx.unlock();
+  nbBtn.querySelector(".n").textContent = st.done.length; nbBtn.classList.remove("bump"); void nbBtn.offsetWidth; nbBtn.classList.add("bump");
   app.innerHTML = ""; toTop();
   app.append(el("section", { class: "panel", style: "text-align:center" },
-    el("span", { class: "stamp" }, "✓ حُلّ اللغز"), el("h2", { style: "margin:.6em 0 .2em" }, CASES[k].title),
+    el("span", { class: "stamp" }, "✓ حُلّ اللغز"), el("h2", { style: "margin:.6em 0 .2em" }, CASES[k].title), el("div", { class: "stars", style: "font-size:34px" }, starTxt(st.stars[k])),
+    el("p", { class: "muted" }, stars === 3 ? "ثلاث نجوم: حللته دون أخطاء!" : "كل خطأ يقلل نجمة؛ يمكنك إعادة الملف لتحسين نجومك."),
     el("p", {}, ["", "الفقاعات خرجت من هواء كان محبوسًا؛ لا دليل على غاز جديد.", "اللون الأخضر امتزاج لألوان موجودة؛ اللون وحده لا يكفي دليلًا.", "في المقارنة العادلة نغيّر عاملًا واحدًا فقط، ونثبّت الباقي."][k]),
     el("div", { class: "row", style: "justify-content:center" }, nextCase() ? el("button", { class: "btn bigbtn", onclick: () => openCase(nextCase()) }, `الملف ${nextCase()} ←`) : el("button", { class: "btn bigbtn gold", onclick: finale }, "استلم شارة المحقق ←"),
+      el("button", { class: "btn small ghost", onclick: openNotebook }, "📓 انظر الدليل في دفتري"),
       el("button", { class: "btn small ghost", onclick: office }, "مكتب المحقق"))));
-  R.say("محقق ماهر! 👏", "thumbs");
+  R.say("أضفت بطاقة دليل إلى دفترك! 👏", "thumbs");
 }
-function claimBox(who, text) { return el("div", { class: "claim" }, el("span", { class: "who" }, who + " يقول:"), el("q", {}, text)); }
+function claimBox(who, text) { return el("div", { class: "claim" }, el("span", { class: "who" }, who + " يقول:"), el("q", { style: "flex:1 1 220px" }, text), listenBtn(who + " يقول: " + text)); }
 function sortBoard(host, items, cols, done) {
   const C = {}, board = el("div", { class: "board" }, el("h4", {}, "📋 لوح الأدلة: اسحب كل بطاقة إلى مكانها"));
   const pool = el("div", { class: "cards", style: "margin-bottom:10px" }), wrap = el("div", { class: "cols" });
@@ -172,25 +218,29 @@ function case1(box, rec, finish) {
   const b1 = el("div", { class: "beaker" }, el("div", { class: "water" }), el("img", { class: "sponge", src: IMG("sponge-cut"), alt: "إسفنجة" }));
   const b2 = el("div", { class: "beaker" }, el("div", { class: "water" }), el("img", { class: "sponge", src: IMG("sponge-cut"), alt: "إسفنجة" }));
   const hand = el("div", { class: "hand" }, "✊ اضغط مطوّلًا للعصر");
-  let squeezed = 0, timer = null, stage = 0;
+  let squeezed = 0, stage = 0; const counts = [14, 6, 0];
+  const tally = el("div", { class: "tally" }, el("h4", {}, "📊 عدد الفقاعات في كل عصرة"),
+    [0, 1, 2].map(i => el("div", { class: "tr" }, el("span", {}, `العصرة ${i + 1}`), el("div", { style: "background:#f1ece2;border-radius:8px" }, el("div", { class: "bar", id: "bar" + i })), el("b", { id: "cnt" + i }, "؟"))));
   const bubbles = (bk, n) => { for (let i = 0; i < n; i++) setTimeout(() => { const d = el("div", { class: "bub" }); d.style.left = (30 + Math.random() * 80) + "px"; bk.append(d); setTimeout(() => d.remove(), 1700); }, i * 120); };
-  G.holdable(hand, () => { b1.querySelector(".sponge").classList.add("squeeze"); G.sfx.pop(); const left = Math.max(0, 14 - squeezed * 7); bubbles(b1, left); squeezed++; },
+  G.holdable(hand, () => { b1.querySelector(".sponge").classList.add("squeeze"); G.sfx.pop(); if (squeezed > 2) return; const n = counts[squeezed]; bubbles(b1, n);
+      const i = squeezed; setTimeout(() => { tally.querySelector("#bar" + i).style.width = (n / 14 * 100) + "%"; tally.querySelector("#cnt" + i).textContent = ["كثيرة", "قليلة", "لا شيء"][i]; }, 900); squeezed++; },
     () => { b1.querySelector(".sponge").classList.remove("squeeze");
-      if (squeezed === 1) R.say("فقاعات! اضغط مرة ثانية… وراقب الإسفنجة الثانية التي لم نلمسها.", "think");
-      if (squeezed >= 2 && stage === 0) { stage = 1; R.say("لاحظ: قلّت الفقاعات، ثم توقفت. والإسفنجة غير المضغوطة لم تُخرج شيئًا.", "magnify"); setTimeout(step2, 900); } });
+      if (squeezed === 1) R.say("فقاعات كثيرة! اعصر مرة ثانية، وراقب الإسفنجة التي لم نلمسها.", "think");
+      if (squeezed === 2) R.say("قلّت الفقاعات! اعصر مرة ثالثة.", "magnify");
+      if (squeezed >= 3 && stage === 0) { stage = 1; hand.textContent = "✓ انتهى العصر"; R.say("لاحظ الجدول: قلّت الفقاعات ثم توقفت. لو كان يتكوّن غاز جديد، هل ستتوقف؟", "magnify"); setTimeout(step2, 1400); } });
   box.append(el("div", { class: "lab" },
     el("div", { class: "beakerwrap" }, b1, hand, el("div", { class: "lbl" }, "إسفنجة نضغطها")),
-    el("div", { class: "beakerwrap" }, b2, el("div", { class: "lbl", style: "margin-top:52px" }, "إسفنجة للمقارنة لا نلمسها"))));
+    el("div", { class: "beakerwrap" }, b2, el("div", { class: "lbl", style: "margin-top:52px" }, "إسفنجة للمقارنة لا نلمسها"))), tally);
   const s2 = el("div"); box.append(s2);
   function step2() {
     s2.append(el("h3", {}, "1. افرز: ملاحظة أم استنتاج؟"));
-    sortBoard(s2, [["ظهرت فقاعات حول الإسفنجة", "o", "هذا ما رأيته بعينك."], ["خرجت الفقاعات عند الضغط فقط", "o", "رأيت ذلك عندما قارنت."], ["كان في مسام الإسفنجة هواء محبوس", "i", "هذا تفسير تدعمه المقارنة."], ["تكوّن غاز جديد", "i", "هذا تفسير… لكن هل يدعمه دليل؟"]],
+    sortBoard(s2, [["ظهرت فقاعات حول الإسفنجة", "o", "هذا ما رأيته بعينك."], ["قلّت الفقاعات ثم توقفت مع تكرار العصر", "o", "سجّلت ذلك في الجدول."], ["كان في مسام الإسفنجة هواء محبوس", "i", "هذا تفسير تدعمه المقارنة."], ["تكوّن غاز جديد", "i", "هذا تفسير… لكن هل يدعمه دليل؟"]],
       [["o", "👀 ملاحظة (رأيتها)", "#238DB8"], ["i", "💭 استنتاج (تفسير)", "#8E5BB8"]], f => { rec(f); R.say("الآن احكم على ادعاء سامي.", "think"); step3(); });
   }
   function step3() {
     verdict(s2, "2. احكم: «تكوّن غاز جديد» — هل هذا مدعوم؟", false,
       "أحسنت! الفقاعات توقفت حين توقف الضغط، والإسفنجة الأخرى لم تُخرج شيئًا: الهواء كان محبوسًا في المسام، ولا دليل على مادة جديدة.",
-      "تذكّر: لماذا توقفت الفقاعات؟ ولماذا لم تُخرج الإسفنجة الأخرى فقاعات؟", f => { rec(f); finish(); });
+      "انظر إلى جدول الفقاعات: لماذا توقفت؟ ولماذا لم تُخرج الإسفنجة الأخرى فقاعات؟", f => { rec(f); finish(); });
   }
 }
 
@@ -201,13 +251,14 @@ function case2(box, rec, finish) {
   const y = el("div", { class: "ball y", "aria-label": "صلصال أصفر" }), b = el("div", { class: "ball b", "aria-label": "صلصال أزرق" });
   const mat = el("div", { class: "mat", "aria-label": "لوح العجن" }, el("span", { class: "muted" }, "لوح العجن"));
   let inMat = 0, kneads = 0; const s2 = el("div");
-  [y, b].forEach(ball => G.draggable(ball, { targets: () => [mat], onDrop: () => { ball.classList.add("used"); ball.style.visibility = "hidden"; inMat++; mat.firstChild.textContent = inMat === 1 ? "كرة واحدة… أضف الأخرى" : "";
+  [y, b].forEach(ball => G.draggable(ball, { targets: () => [mat], onDrop: () => { ball.classList.add("used"); (ball === y ? wy : wb).style.display = "none"; inMat++; mat.firstChild.textContent = inMat === 1 ? "كرة واحدة… أضف الأخرى" : "";
     if (inMat === 2) { mat.innerHTML = ""; const m = el("div", { class: "mixball", style: "background:conic-gradient(#f3c623 0 50%,#2f6fd6 0 100%)" }); mat.append(m, el("div", { class: "hand", style: "position:absolute;bottom:8px" }, "اضغط على اللوح للعجن"));
       R.say("اضغط على اللوح 4 مرات لتعجن.", "present");
       mat.onclick = () => { if (kneads >= 4) return; kneads++; G.sfx.pop(); m.animate([{ transform: "scale(1)" }, { transform: "scale(1.12,.85)" }, { transform: "scale(1)" }], { duration: 300 });
         const g = ["conic-gradient(#f3c623 0 50%,#2f6fd6 0 100%)", "repeating-conic-gradient(#f3c623 0 30deg,#2f6fd6 30deg 60deg)", "repeating-conic-gradient(#c9cf3a 0 15deg,#3d86b5 15deg 30deg)", "radial-gradient(#5aa84a,#3f9a4f)", "radial-gradient(#4fa44c,#2f8a45)"][kneads];
         m.style.background = g; if (kneads === 4) { mat.querySelector(".hand").remove(); R.say("أصبح أخضر! لكن… افحصه بالعدسة قبل أن تحكم.", "magnify"); lensStep(); } }; } } }));
-  box.append(el("div", { class: "lab" }, el("div", { class: "beakerwrap" }, y, el("div", { class: "lbl" }, "أصفر")), el("div", { class: "beakerwrap" }, b, el("div", { class: "lbl" }, "أزرق")), mat), s2);
+  const wy = el("div", { class: "beakerwrap" }, y, el("div", { class: "lbl" }, "أصفر")), wb = el("div", { class: "beakerwrap" }, b, el("div", { class: "lbl" }, "أزرق"));
+  box.append(el("div", { class: "lab" }, wy, wb, mat), s2);
   function lensStep() {
     const lens = el("div", { class: "lens", "aria-label": "عدسة الفحص" }, "");
     s2.append(el("h3", {}, "1. اسحب العدسة فوق الكرة الخضراء"), el("div", { class: "tools" }, lens));
@@ -238,27 +289,35 @@ function case3(box, rec, finish) {
   s0.append(pc);
   function design() {
     R.say("صمّم التجربة: اختر الإعدادات لكل كأس، ثم شغّل.", "present");
-    const cfg = { A: { water: 100, sugar: 1, stir: 1 }, B: { water: 200, sugar: 3, stir: 0 } };
+    const cfg = { A: { water: 100, sugar: 1, grain: 0, stir: 1 }, B: { water: 200, sugar: 3, grain: 1, stir: 0 } };
+    const FACT = [["water", "كمية الماء"], ["sugar", "كمية السكر"], ["grain", "حجم الحبيبات"], ["stir", "التحريك"]];
     const cupEl = {}, s1 = el("div");
     const panel = k => { const t = k === "A" ? "الكأس الدافئة" : "الكأس الباردة";
       const cup = el("div", { class: "cup " + (k === "A" ? "warm" : "") }, el("div", { class: "w" }), el("div", { class: "sugar" })); cupEl[k] = cup;
       const row = (label, key, opts) => { const r = el("div", { class: "opt2" }, el("span", {}, label));
         opts.forEach(([v, tx]) => { const bt = el("button", { class: cfg[k][key] === v ? "on" : "", onclick: () => { cfg[k][key] = v; r.querySelectorAll("button").forEach(x => x.classList.remove("on")); bt.classList.add("on"); G.sfx.pick(); draw(k); } }, tx); r.append(bt); }); return r; };
-      return el("div", { class: "testcup" }, el("h4", {}, (k === "A" ? "♨️ " : "❄️ ") + t), cup, el("div", { class: "fixed" }, k === "A" ? "الحرارة: دافئ (ثابت)" : "الحرارة: بارد (ثابت)"),
-        row("الماء:", "water", [[100, "100 مل"], [200, "200 مل"]]), row("السكر:", "sugar", [[1, "ملعقة"], [3, "3 ملاعق"]]), row("التحريك:", "stir", [[1, "نحرّك"], [0, "لا نحرّك"]])); };
-    function draw(k) { const c = cfg[k], cup = cupEl[k]; cup.querySelector(".w").style.height = (c.water === 100 ? 45 : 85) + "%"; const s = cup.querySelector(".sugar"); s.style.width = (c.sugar === 1 ? 30 : 60) + "px"; s.style.height = (c.sugar === 1 ? 14 : 26) + "px"; s.style.opacity = 1; s.style.transitionDuration = "0s"; }
+      return el("div", { class: "testcup" }, el("h4", {}, (k === "A" ? "♨️ " : "❄️ ") + t), cup, el("div", { class: "fixed" }, k === "A" ? "حرارة الماء: دافئ" : "حرارة الماء: بارد"),
+        row("الماء:", "water", [[100, "100 مل"], [200, "200 مل"]]), row("السكر:", "sugar", [[1, "ملعقة"], [3, "3 ملاعق"]]), row("الحبيبات:", "grain", [[0, "ناعم"], [1, "مكعّبات"]]), row("التحريك:", "stir", [[1, "نحرّك"], [0, "لا نحرّك"]])); };
+    function draw(k) { const c = cfg[k], cup = cupEl[k]; cup.querySelector(".w").style.height = (c.water === 100 ? 45 : 85) + "%"; const s = cup.querySelector(".sugar"); s.style.width = (c.sugar === 1 ? 30 : 60) + "px"; s.style.height = (c.sugar === 1 ? 14 : 26) + "px"; s.classList.toggle("cube", c.grain === 1);
+      s.style.background = c.grain ? "repeating-linear-gradient(90deg,#fff 0 12px,#ddd 12px 13px)" : "#fff"; s.style.opacity = 1; s.style.transitionDuration = "0s"; paintFair(); }
+    const fairRow = el("div", { class: "fair" }), meter = el("div", { class: "meter" }, el("i"));
+    function paintFair() { fairRow.innerHTML = ""; let eq = 0;
+      fairRow.append(el("span", { class: "var" }, "🌡️ الحرارة: نغيّرها عمدًا"));
+      FACT.forEach(([key, t]) => { const same = cfg.A[key] === cfg.B[key]; if (same) eq++; fairRow.append(el("span", { class: same ? "eq" : "" }, (same ? "✓ " : "✗ ") + t)); });
+      meter.firstChild.style.width = (eq / FACT.length * 100) + "%"; }
     const runB = el("button", { class: "btn bigbtn", onclick: run }, "▶ شغّل التجربة");
     const fb = el("div", { class: "fb", hidden: "" });
     box.append(el("h3", {}, "1. صمّم تجربة عادلة"), el("p", { class: "muted" }, "نريد أن نعرف أثر حرارة الماء فقط. ماذا يجب أن يكون متساويًا في الكأسين؟"),
-      el("div", { class: "tests" }, panel("A"), panel("B")), el("div", { class: "row", style: "justify-content:center;margin-top:10px" }, runB), fb, s1);
+      el("div", { class: "tests" }, panel("A"), panel("B")), el("h3", { style: "text-align:center;margin:14px 0 0" }, "مقياس العدالة"), fairRow, meter,
+      el("div", { class: "row", style: "justify-content:center;margin-top:10px" }, runB), fb, s1);
     draw("A"); draw("B");
     let attempts = 0;
     function run() {
       attempts++; const A = cfg.A, B = cfg.B, diff = [];
-      if (A.water !== B.water) diff.push("كمية الماء"); if (A.sugar !== B.sugar) diff.push("كمية السكر"); if (A.stir !== B.stir) diff.push("التحريك");
+      FACT.forEach(([key, t]) => { if (A[key] !== B[key]) diff.push(t); });
       fb.hidden = false;
       if (diff.length) { G.sfx.no(); fb.className = "fb no"; fb.textContent = `المقارنة غير عادلة: تغيّر مع الحرارة أيضًا: ${diff.join("، ")}. لن نعرف أي عامل سبّب الفرق. اجعلها متساوية.`; R.say("غيّرت أكثر من عامل! ثبّت الباقي.", "think"); return; }
-      G.sfx.ok(); fb.className = "fb ok"; fb.textContent = "مقارنة عادلة! الحرارة وحدها مختلفة. راقب النتيجة…"; runB.disabled = true; rec(attempts === 1);
+      G.sfx.ok(); fb.className = "fb ok"; fb.textContent = "مقارنة عادلة! الحرارة وحدها مختلفة. راقب النتيجة…"; runB.disabled = true; document.querySelectorAll(".testcup button").forEach(x => x.disabled = true); rec(attempts === 1);
       const sa = cupEl.A.querySelector(".sugar"), sb = cupEl.B.querySelector(".sugar");
       sa.style.transitionDuration = "3s"; sb.style.transitionDuration = "8s";
       requestAnimationFrame(() => { sa.style.opacity = 0; sa.style.width = "4px"; sb.style.width = "12px"; sb.style.opacity = .35; });
@@ -266,7 +325,7 @@ function case3(box, rec, finish) {
         s1.append(el("p", { class: "notice" }, "النتيجة في المحاكاة: ذاب السكر أسرع في الماء الدافئ. (عرض توضيحي، وليس قياسًا حقيقيًا بالثواني.)"));
         if (st.predict !== null) s1.append(el("div", { class: "fb " + (st.predict === 0 ? "ok" : "no") }, st.predict === 0 ? "توقعك أكدته التجربة العادلة! 👏" : "التجربة أظهرت غير ما توقعت؛ هكذا يعدّل المحقق أفكاره بالدليل."));
         s1.append(el("h3", {}, "2. لماذا كانت مقارنتك عادلة؟"));
-        G.evidence(s1, { prompt: "اختر السبب واسحبه إلى الخانة.", options: ["لأن الكأسين لونهما واحد", "لأن حرارة الماء وحدها تختلف، والباقي متساوٍ", "لأننا استخدمنا كأسين"], correct: 1,
+        G.evidence(s1, { prompt: "اختر السبب واسحبه إلى الخانة.", options: ["لأن الكأسين لونهما واحد", "لأن حرارة الماء وحدها تختلف، والماء والسكر والحبيبات والتحريك متساوية", "لأننا استخدمنا كأسين"], correct: 1,
           ok: "أحسنت! في المقارنة العادلة نغيّر عاملًا واحدًا فقط ونثبّت الباقي.", no: "فكّر: ما الشيء الوحيد الذي اختلف بين الكأسين؟" }, f => { rec(f); finish(); });
       }, 3400);
     }
